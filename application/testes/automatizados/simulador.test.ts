@@ -43,35 +43,42 @@ describe('inicialização', () => {
 })
 
 describe('controle automático com histerese', () => {
-  it('abre quando a água atinge a temperatura-alvo', () => {
+  it('abre ao atingir 2 graus abaixo do alvo', () => {
     const dispositivo = novoDispositivo()
-    dispositivo.definirTemperaturaReal(35.2)
+    dispositivo.definirTemperaturaReal(33.2)
     avancar(dispositivo, 0.5)
     expect(valvula(dispositivo)).toBe(true)
     expect(estado(dispositivo)).toBe(EstadoSistema.TRANSFERINDO)
   })
 
-  it('não abre logo abaixo do alvo', () => {
+  it('abre exatamente em 33 °C para alvo 35 °C', () => {
     const dispositivo = novoDispositivo()
-    dispositivo.definirTemperaturaReal(34.8)
+    dispositivo.definirTemperaturaReal(33)
+    avancar(dispositivo, 0.5)
+    expect(valvula(dispositivo)).toBe(true)
+  })
+
+  it('não abre abaixo de 33 °C para alvo 35 °C', () => {
+    const dispositivo = novoDispositivo()
+    dispositivo.definirTemperaturaReal(32.9)
     avancar(dispositivo, 1)
     expect(valvula(dispositivo)).toBe(false)
   })
 
-  it('não fecha enquanto a temperatura está dentro da faixa de histerese', () => {
+  it('mantém aberto na faixa entre 33 e 31 °C', () => {
     const dispositivo = novoDispositivo()
     dispositivo.definirTemperaturaReal(36)
     avancar(dispositivo, 0.5)
-    dispositivo.definirTemperaturaReal(33.5)
+    dispositivo.definirTemperaturaReal(32)
     avancar(dispositivo, 1)
     expect(valvula(dispositivo)).toBe(true)
   })
 
-  it('fecha quando a temperatura cai até alvo - histerese (água fria)', () => {
+  it('fecha ao cair abaixo de 31 °C (alvo 35 °C)', () => {
     const dispositivo = novoDispositivo()
     dispositivo.definirTemperaturaReal(36)
     avancar(dispositivo, 0.5)
-    dispositivo.definirTemperaturaReal(32.5)
+    dispositivo.definirTemperaturaReal(30.9)
     avancar(dispositivo, 0.5)
     expect(valvula(dispositivo)).toBe(false)
     expect(estado(dispositivo)).toBe(EstadoSistema.AGUARDANDO)
