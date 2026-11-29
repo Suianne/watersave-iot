@@ -30,7 +30,7 @@ Demonstrar leitura de temperatura/vazão, decisão local do ESP32, acionamento s
 
 1. Mostrar temperatura, alvo, vazão, volume e estado no Monitor Serial.
 2. Aquecer sensor com fonte de calor controlada, sem molhar conexões ou exceder limites.
-3. Explicar histerese: alvo 35 °C, histerese 2 °C; abre ao atingir 35 °C, fecha em 33 °C.
+3. Explicar controle com histerese: alvo 35 °C e histerese 2 °C; abre em 33 °C (alvo - 2 °C), mantém aberta entre 33 °C e 31 °C e fecha em 31 °C (alvo - 4 °C).
 4. Quando abre: GPIO 27 HIGH abre válvula, GPIO 26 LOW liga bomba. Ao fechar: bomba desligada primeiro e válvula fecha (GPIO 27 LOW).
 5. Mostrar no Serial o estado lógico da válvula e o estado da bomba.
 6. Consultar `GET http://localhost:5000/api/leituras/ultima`.
