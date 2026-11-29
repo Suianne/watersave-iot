@@ -11,7 +11,8 @@
 
 namespace ServiceConfig {
 
-// Controle termico
+// Controle termico: aciona em alvo - 2 C e desliga em alvo - 4 C.
+// Assim, alvo 35 C: liga em 33 C (inclusive) e desliga em 31 C.
 constexpr float DEFAULT_TARGET_C = 35.0f;
 constexpr float HYSTERESIS_C = 2.0f;
 constexpr float TARGET_MIN_C = 20.0f;
