@@ -14,7 +14,7 @@ constexpr float TARGET_TEMPERATURE_C = 35.0f;
 constexpr float HYSTERESIS_C = 2.0f;
 constexpr float ACTIVATION_TEMPERATURE_C = TARGET_TEMPERATURE_C - HYSTERESIS_C; // 33 C
 constexpr float CLOSE_TEMPERATURE_C = TARGET_TEMPERATURE_C - (2.0f * HYSTERESIS_C); // 31 C
-constexpr uint8_t VALID_READINGS_TO_REOPEN = 2;
+constexpr uint8_t VALID_READINGS_TO_REOPEN = 2; // leitura estável antes de abrir
 }
 namespace TemperatureConfig {
 constexpr uint8_t RESOLUTION_BITS = 12;
