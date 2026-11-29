@@ -98,7 +98,7 @@ export function GraficoTemperatura({ dados }: { dados: PontoHistorico[] }) {
           <Line
             type="stepAfter"
             dataKey="alvo"
-            name="Abre (alvo)"
+            name="Abre (alvo − histerese)"
             stroke={cores.alvo}
             strokeDasharray="6 4"
             dot={false}
@@ -107,7 +107,7 @@ export function GraficoTemperatura({ dados }: { dados: PontoHistorico[] }) {
           <Line
             type="stepAfter"
             dataKey="fecha"
-            name="Fecha (alvo − histerese)"
+            name="Fecha (alvo − 2 × histerese)"
             stroke={cores.fecha}
             strokeDasharray="2 4"
             dot={false}
