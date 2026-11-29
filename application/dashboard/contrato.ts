@@ -61,9 +61,9 @@ export const DESCRICAO_ESTADO: Record<EstadoSistema, string> = {
   [EstadoSistema.INICIANDO]:
     'O ESP32 acabou de ligar. A válvula fica fechada até a primeira leitura válida de temperatura.',
   [EstadoSistema.AGUARDANDO]:
-    'Válvula fechada. Ela abre sozinha quando a água atingir a temperatura-alvo.',
+    'Válvula fechada. Ela abre quando a temperatura atinge alvo menos histerese (2 °C abaixo do alvo padrão).',
   [EstadoSistema.TRANSFERINDO]:
-    'Válvula aberta. Ela fecha sozinha quando a temperatura cair abaixo da faixa de histerese.',
+    'Válvula aberta. Ela fecha ao atingir alvo menos duas vezes a histerese (4 °C abaixo do alvo padrão).',
   [EstadoSistema.MANUAL]:
     'Controle automático desligado. A válvula só abre ou fecha por comando do usuário.',
   [EstadoSistema.FALHA]:
