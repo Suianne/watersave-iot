@@ -5,6 +5,7 @@
 #include "src/sensors/TemperatureSensor.h"
 #include "src/sensors/FlowSensor.h"
 #include "src/actuators/ValveController.h"
+#include "src/actuators/PumpController.h"
 #include "src/services/WaterSaveService.h"
 #include "src/services/HysteresisController.h"
 #include "src/services/NvsTargetStore.h"
@@ -13,6 +14,7 @@
 TemperatureSensor temperatureSensor(Pins::TEMPERATURE_SENSOR);
 FlowSensor flowSensor(Pins::FLOW_SENSOR);
 ValveController valveController(Pins::VALVE_RELAY);
+PumpController pumpController(Pins::PUMP_RELAY);
 
 service::NvsTargetStore targetStore;
 service::WaterSaveService waterSaveService(&targetStore);
@@ -53,7 +55,7 @@ void setup() {
     Serial.println();
     Serial.println(F("WaterSave IoT - versao de demonstracao"));
 
-    valveController.begin();
+    // Repouso seguro: valvula fechada e bomba desligada.\n    valveController.begin();\n    pumpController.begin();
     temperatureSensor.begin();
     flowSensor.begin();
     waterSaveService.begin(millis());

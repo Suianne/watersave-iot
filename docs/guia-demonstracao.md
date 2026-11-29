@@ -2,63 +2,61 @@
 
 ## Objetivo
 
-Demonstrar que o protótipo mede temperatura e vazão, decide localmente quando a água atingiu o alvo e disponibiliza os dados e comandos pela rede.
+Demonstrar leitura de temperatura/vazão, decisão local do ESP32, acionamento sincronizado da válvula e bomba, telemetria, alertas e comandos pelo dashboard.
 
 ## Antes da aula
 
-1. Conecte DS18B20 e YF-S201 à ESP32.
-2. Mantenha a válvula desconectada ou a saída do relé desabilitada.
-3. Configure Wi-Fi e endereço da API em NetworkConfig.h.
-4. Conecte computador e ESP32 à mesma rede.
-5. Inicie a API:
-
-   ~~~bash
+1. DS18B20 no GPIO 4.
+2. Mover sinal YF-S201 para GPIO 25 (GPIO 27 agora é válvula); verificar condicionamento.
+3. Relé da válvula IN no GPIO 27: HIGH abre, LOW fecha.
+4. Relé da bomba IN no GPIO 26: LOW liga, HIGH desliga.
+5. Conferir alimentação nominal dos relés, contatos COM/NO e fonte 12 V.
+6. Configure Wi-Fi e API em NetworkConfig.h, sem publicar credenciais.
+7. Conecte computador e ESP32 à mesma rede; inicie a API:
+   ```bash
    cd api
    python app.py
-   ~~~
-
-6. Grave firmware/WaterSave/WaterSave.ino na ESP32 e abra o Monitor Serial em 115200 baud.
-7. Inicie o dashboard e, em Fonte de dados, escolha ESP32 real pela API:
-
-   ~~~bash
+   ```
+8. Grave `firmware/WaterSave/WaterSave.ino`, placa ESP32-WROOM, Monitor Serial 115200.
+9. Inicie o dashboard:
+   ```bash
    cd application
    npm install
    npm run dev
-   ~~~
-
-   Para mostrar no celular, abra o endereço Network que o npm run dev mostra, com o celular na mesma rede.
+   ```
+   Para mostrar no celular, abra o endereço Network exibido pelo Vite, com o celular na mesma rede. Em Fonte de dados, escolha ESP32 real pela API.
 
 ## Roteiro
 
-1. Mostre no Monitor Serial temperatura, alvo, vazão e estado.
-2. Aproxime o sensor de uma fonte de calor controlada, sem molhar conexões nem ultrapassar os limites do sensor.
-3. Explique a histerese: com alvo de 35 °C e histerese de 2 °C, a lógica abre ao atingir 35 °C e fecha ao cair para 33 °C.
-4. Mostre a mudança do estado lógico da válvula no firmware.
-5. Consulte GET http://localhost:5000/api/leituras/ultima para mostrar a telemetria armazenada.
-6. Cadastre um ajuste de alvo:
-
-   ~~~bash
+1. Mostrar temperatura, alvo, vazão, volume e estado no Monitor Serial.
+2. Aquecer sensor com fonte de calor controlada, sem molhar conexões ou exceder limites.
+3. Explicar histerese: alvo 35 °C, histerese 2 °C; abre ao atingir 35 °C, fecha em 33 °C.
+4. Quando abre: GPIO 27 HIGH abre válvula, GPIO 26 LOW liga bomba. Ao fechar: bomba desligada primeiro e válvula fecha (GPIO 27 LOW).
+5. Mostrar no Serial o estado lógico da válvula e o estado da bomba.
+6. Consultar `GET http://localhost:5000/api/leituras/ultima`.
+7. Ajustar alvo com `POST /api/comandos`, por exemplo:
+   ```bash
    curl -X POST http://localhost:5000/api/comandos \
      -H "Content-Type: application/json" \
      -d '{"comando":7,"temperaturaAlvo":38}'
-   ~~~
+   ```
+8. Mostrar no Serial comando recebido e avaliado.
+9. No dashboard, demonstrar indicadores, gráficos, alertas, ajuste de temperatura-alvo e modo manual de abrir/fechar válvula. A bomba acompanha a válvula, sem botão ou indicador separado.
 
-7. Mostre no Monitor Serial o recebimento e a avaliação do comando.
-8. Mostre o mesmo pelo dashboard: indicadores, gráficos, troca da temperatura-alvo e modo manual com abrir e fechar a válvula. Os comandos de risco pedem confirmação.
-
-## Endpoints úteis
+## Endpoints
 
 - GET http://localhost:5000/ — verificar API.
-- GET http://localhost:5000/api/leituras/ultima — última leitura.
+- GET http://localhost:5000/api/leituras/ultima — leitura recente.
 - GET http://localhost:5000/api/comandos — comandos pendentes (dentro da validade de 10 s).
 
 ## O que explicar ao professor
 
-- O controle e as proteções ficam no ESP32; a API não decide o acionamento.
-- Comandos expiram em 10 s: se o ESP32 cair, um comando antigo não é executado quando ele voltar.
-- A comunicação usa HTTP/REST e SQLite, sem broker MQTT.
-- A arquitetura tem cinco responsabilidades: percepção, controle, comunicação, armazenamento e visualização (dashboard).
-- A saída física do relé está desabilitada nesta etapa. A demonstração comprova leitura, decisão lógica e comunicação, não o acionamento hidráulico real.
+- Controle e proteções ficam no ESP32; API não decide acionamento.
+- Comandos expiram em 10 s: se o ESP32 cair, comando antigo não é executado quando voltar.
+- Comunicação HTTP/REST e SQLite; sem broker MQTT.
+- Percepção, controle, atuação, comunicação, dados e dashboard.
+- A bomba não é apresentada no dashboard nem possui comando individual: acompanha o estado lógico da válvula.
+- `valvulaAberta` representa estado lógico comandado, não confirmação física.
 
 ## Plano B sem o ESP32
 
@@ -66,4 +64,4 @@ Se o hardware falhar, rode `python application/testes/esp32_simulado.py` com a A
 
 ## Limitação
 
-As chamadas HTTP são síncronas e podem pausar brevemente o loop. Isso foi escolhido para simplificar o fluxo do protótipo. Uma versão futura pode separar a comunicação em uma tarefa se a frequência de controle exigir.
+HTTP síncrono pode pausar brevemente o loop. Versão simplificada para protótipo didático, não instalação permanente.

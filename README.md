@@ -1,15 +1,15 @@
 # WaterSave IoT
 
-Protótipo para monitorar a temperatura e a vazão da água e controlar uma válvula de desvio quando a água atingir a temperatura desejada.
+Protótipo para monitorar temperatura e vazão e controlar a transferência de água com válvula e bomba.
 
 ## Como funciona
 
 1. O DS18B20 mede a temperatura.
 2. O YF-S201 mede a vazão.
-3. O ESP32 aplica a regra de temperatura com histerese e decide o estado lógico da válvula.
-4. A API Flask recebe as leituras e guarda os dados em SQLite.
-5. A API também recebe comandos para alterar o alvo ou o modo de operação. Um comando que o ESP32 não buscar em 10 s é descartado.
-6. O dashboard (pasta application/) mostra os dados em tempo real, os gráficos e os alertas, e envia os comandos pela API.
+3. O ESP32 aplica a regra de temperatura com histerese e decide abrir ou fechar a válvula.
+4. Quando a válvula abre, a bomba liga junto; ao fechar, a bomba desliga antes da válvula.\n5. A API Flask recebe as leituras e guarda os dados em SQLite.
+6. A API também recebe comandos para alterar o alvo ou o modo de operação. Um comando que o ESP32 não buscar em 10 s é descartado.
+7. O dashboard (pasta application/) mostra dados em tempo real, gráficos e alertas, e envia comandos pela API.
 
 O controle principal fica no ESP32. A API não decide quando a válvula deve abrir ou fechar.
 
@@ -18,7 +18,7 @@ O controle principal fica no ESP32. A API não decide quando a válvula deve abr
 | Camada | Responsabilidade |
 |---|---|
 | Percepção | Ler temperatura e vazão |
-| Controle | Aplicar histerese, estados e proteções |
+| Controle | Aplicar histerese, estados e proteções |\n| Atuação | Acionar válvula e bomba sincronizadas |
 | Comunicação | Enviar leituras e consultar comandos via HTTP |
 | API e dados | Validar, armazenar e disponibilizar informações |
 | Aplicação | Dashboard web com indicadores, gráficos, alertas e comandos |
