@@ -27,25 +27,25 @@ TEST(telemetria_inicial_segue_o_contrato) {
     CHECK_EQ(t.alert, Alert::NENHUM);
 }
 
-TEST(abre_quando_a_agua_atinge_o_alvo) {
+TEST(abre_quando_atinge_alvo_menos_histerese) {
     Bench b;
     b.settle();
-    b.plant.tempC = 35.2f;
+    b.plant.tempC = 33.2f;
     CHECK(b.runUntilOpen());
     CHECK_EQ(b.state(), SystemState::TRANSFERINDO);
 }
 
-TEST(abre_exatamente_na_temperatura_alvo) {
+TEST(abre_exatamente_em_33_c_para_alvo_35_c) {
     Bench b;
     b.settle();
-    b.plant.tempC = 35.0f;
+    b.plant.tempC = 33.0f;
     CHECK(b.runUntilOpen());
 }
 
-TEST(nao_abre_logo_abaixo_do_alvo) {
+TEST(nao_abre_abaixo_de_33_c_para_alvo_35_c) {
     Bench b;
     b.settle();
-    b.plant.tempC = 34.8f;
+    b.plant.tempC = 32.9f;
     b.run(3.0);
     CHECK(!b.open());
 }
