@@ -12,7 +12,8 @@ constexpr uint8_t PUMP_RELAY = 26;        // LOW liga a bomba
 namespace ThermalConfig {
 constexpr float TARGET_TEMPERATURE_C = 35.0f;
 constexpr float HYSTERESIS_C = 2.0f;
-constexpr float CLOSE_TEMPERATURE_C = TARGET_TEMPERATURE_C - HYSTERESIS_C;
+constexpr float ACTIVATION_TEMPERATURE_C = TARGET_TEMPERATURE_C - HYSTERESIS_C; // 33 C
+constexpr float CLOSE_TEMPERATURE_C = TARGET_TEMPERATURE_C - (2.0f * HYSTERESIS_C); // 31 C
 constexpr uint8_t VALID_READINGS_TO_REOPEN = 2;
 }
 namespace TemperatureConfig {
