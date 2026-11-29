@@ -20,7 +20,7 @@ public:
     float target() const { return targetC_; }
     float hysteresis() const { return hysteresisC_; }
     float activationThreshold() const { return targetC_ - hysteresisC_; }
-    float closeThreshold() const { return targetC_ - (2.0f * hysteresisC_);
+    float closeThreshold() const { return targetC_ - (2.0f * hysteresisC_); }
 
     bool decide(float temperatureC, bool valveCurrentlyOpen) const;
 
