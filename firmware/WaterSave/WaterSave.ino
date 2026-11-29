@@ -55,7 +55,9 @@ void setup() {
     Serial.println();
     Serial.println(F("WaterSave IoT - versao de demonstracao"));
 
-    // Repouso seguro: valvula fechada e bomba desligada.\n    valveController.begin();\n    pumpController.begin();
+    // Repouso seguro: valvula fechada, bomba desligada.
+    valveController.begin();
+    pumpController.begin();
     temperatureSensor.begin();
     flowSensor.begin();
     waterSaveService.begin(millis());
@@ -74,13 +76,22 @@ void loop() {
     inputs.temperatureRawC = rawTemperatureC;
     inputs.flowLpm = flowSensor.getFlowRateLitersPerMinute();
 
-    // O controle local roda antes da comunicação.
+    // Controle local antes da comunicacao.
     waterSaveService.update(inputs, millis());
-    valveController.setOpen(waterSaveService.valveShouldBeOpen());
+
+    const bool shouldOpen = waterSaveService.valveShouldBeOpen();
+    // Abrindo: primeiro valvula, depois bomba. Fechando: bomba primeiro.
+    if (shouldOpen) {
+        valveController.setOpen(true);
+        pumpController.setOn(true);
+    } else {
+        pumpController.setOn(false);
+        valveController.setOpen(false);
+    }
 
     const service::Telemetry telemetry = waterSaveService.telemetry();
 
-    // Sem filas ou tarefa de rede: o loop consulta a API diretamente.
+    // Consulta comandos via HTTP; dashboard continua controlando a valvula logica.
     network::NetworkCommand command = {};
     if (networkManager.update(telemetry, command)) {
         processNetworkCommand(command);
@@ -104,7 +115,9 @@ void loop() {
         Serial.print(telemetry.volumeL, 3);
         Serial.print(F(" L | Estado: "));
         Serial.print(static_cast<int>(telemetry.state));
-        Serial.print(F(" | Valvula logica: "));
-        Serial.println(telemetry.valveOpen ? F("ABERTA") : F("FECHADA"));
+        Serial.print(F(" | Valvula: "));
+        Serial.print(telemetry.valveOpen ? F("ABERTA") : F("FECHADA"));
+        Serial.print(F(" | Bomba: "));
+        Serial.println(pumpController.isOn() ? F("LIGADA") : F("DESLIGADA"));
     }
 }
