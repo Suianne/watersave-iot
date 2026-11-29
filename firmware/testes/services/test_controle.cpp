@@ -83,35 +83,25 @@ TEST(nao_abre_com_uma_unica_leitura_valida_apos_leitura_invalida) {
     CHECK(b.open());
 }
 
-TEST(nao_fecha_enquanto_a_temperatura_esta_dentro_da_histerese) {
+TEST(mantem_aberta_na_faixa_entre_33_e_31_c) {
     Bench b;
     b.settle();
     b.plant.tempC = 36.0f;
     CHECK(b.runUntilOpen());
-    b.plant.tempC = 33.5f;  // acima de 35 - 2
+    b.plant.tempC = 32.0f;
     b.run(3.0);
     CHECK(b.open());
 }
 
-TEST(fecha_quando_a_temperatura_cai_ate_alvo_menos_histerese) {
+TEST(fecha_ao_atingir_31_c_para_alvo_35_c) {
     Bench b;
     b.settle();
     b.plant.tempC = 36.0f;
     CHECK(b.runUntilOpen());
-    b.plant.tempC = 32.5f;
+    b.plant.tempC = 31.0f;
     b.run(1.25);
     CHECK(!b.open());
     CHECK_EQ(b.state(), SystemState::AGUARDANDO);
-}
-
-TEST(fecha_exatamente_em_alvo_menos_histerese) {
-    Bench b;
-    b.settle();
-    b.plant.tempC = 36.0f;
-    CHECK(b.runUntilOpen());
-    b.plant.tempC = 33.0f;
-    b.run(1.25);
-    CHECK(!b.open());
 }
 
 TEST(troca_de_alvo_com_a_valvula_aberta_reavalia_a_histerese) {
@@ -119,7 +109,7 @@ TEST(troca_de_alvo_com_a_valvula_aberta_reavalia_a_histerese) {
     b.settle();
     b.plant.tempC = 36.0f;
     CHECK(b.runUntilOpen());
-    CHECK(b.svc.setTargetTemperature(40.0f));  // fecha em <= 38
+    CHECK(b.svc.setTargetTemperature(40.0f));  // fecha em <= 36
     b.run(0.5);
     CHECK(!b.open());
     CHECK_EQ(b.state(), SystemState::AGUARDANDO);
