@@ -130,7 +130,7 @@ Um comando só aparece como expirado 5 segundos depois do fim da validade. Essa 
 ## Regras principais
 
 - Alvo padrão: 35 °C.
-- Histerese: 2 °C. Abre ao atingir o alvo e fecha ao atingir alvo menos histerese.
+- Histerese: 2 °C. Para alvo 35 °C, abre ao atingir 33 °C (alvo - histerese) e fecha ao atingir 31 °C (alvo - 2 × histerese). Entre 33 °C e 31 °C mantém o estado atual. Para outros alvos, os limiares são calculados da mesma forma.
 - Controle e proteções são executados localmente no ESP32.
 - A comunicação HTTP é chamada pelo loop principal, com timeout de 700 ms.
 - valvulaAberta informa o estado lógico, não confirma movimento físico da válvula.
