@@ -3,9 +3,9 @@
 
 // Configure localmente. Não publique credenciais reais no repositório.
 namespace NetworkConfig {
-constexpr char WIFI_SSID[] = "NOME_DA_REDE";
-constexpr char WIFI_PASSWORD[] = "SENHA_DA_REDE";
-constexpr char API_BASE_URL[] = "http://192.168.0.100:5000";
+constexpr char WIFI_SSID[] = "Suy";
+constexpr char WIFI_PASSWORD[] = "iflo0772";
+constexpr char API_BASE_URL[] = "http://10.108.206.104:5000";
 
 constexpr unsigned long COMMUNICATION_INTERVAL_MS = 2000;
 constexpr unsigned long RECONNECT_INTERVAL_MS = 5000;
