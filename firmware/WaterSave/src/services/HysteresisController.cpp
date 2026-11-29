@@ -21,7 +21,7 @@ bool HysteresisController::setTarget(float valueC) {
 }
 
 bool HysteresisController::decide(float temperatureC, bool valveCurrentlyOpen) const {
-    if (temperatureC >= targetC_) return true;
+    if (temperatureC >= activationThreshold()) return true;
     if (temperatureC <= closeThreshold()) return false;
     return valveCurrentlyOpen;
 }
