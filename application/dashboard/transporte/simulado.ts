@@ -211,14 +211,14 @@ export class DispositivoSimulado {
         return
       case EstadoSistema.AGUARDANDO:
         if (sensorFalhou) this.falhar(codigoSensor)
-        else if (this.leitura !== null && this.leitura >= this.alvo) {
+        else if (this.leitura !== null && this.leitura >= this.alvo - histerese) {
           this.abrir()
           this.mudarEstado(EstadoSistema.TRANSFERINDO)
         }
         return
       case EstadoSistema.TRANSFERINDO:
         if (sensorFalhou) this.falhar(codigoSensor)
-        else if (this.leitura !== null && this.leitura <= this.alvo - histerese) {
+        else if (this.leitura !== null && this.leitura <= this.alvo - 2 * histerese) {
           this.fechar()
           this.mudarEstado(EstadoSistema.AGUARDANDO)
         }
