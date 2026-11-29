@@ -27,7 +27,7 @@ TEST(telemetria_inicial_segue_o_contrato) {
     CHECK_EQ(t.alert, Alert::NENHUM);
 }
 
-TEST(abre_quando_atinge_alvo_menos_histerese) {
+TEST(abre_ao_atingir_alvo_menos_histerese) {
     Bench b;
     b.settle();
     b.plant.tempC = 33.2f;
@@ -48,6 +48,27 @@ TEST(nao_abre_abaixo_de_33_c_para_alvo_35_c) {
     b.plant.tempC = 32.9f;
     b.run(3.0);
     CHECK(!b.open());
+}
+
+TEST(mantem_aberta_entre_33_e_31_c) {
+    Bench b;
+    b.settle();
+    b.plant.tempC = 36.0f;
+    CHECK(b.runUntilOpen());
+    b.plant.tempC = 32.0f;
+    b.run(3.0);
+    CHECK(b.open());
+}
+
+TEST(fecha_ao_atingir_31_c_para_alvo_35_c) {
+    Bench b;
+    b.settle();
+    b.plant.tempC = 36.0f;
+    CHECK(b.runUntilOpen());
+    b.plant.tempC = 31.0f;
+    b.run(1.25);
+    CHECK(!b.open());
+    CHECK_EQ(b.state(), SystemState::AGUARDANDO);
 }
 
 TEST(nao_abre_com_uma_unica_leitura_valida_apos_leitura_invalida) {
