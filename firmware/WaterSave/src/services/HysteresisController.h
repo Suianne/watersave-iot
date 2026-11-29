@@ -3,10 +3,10 @@
 
 namespace service {
 
-// Decide se a valvula deve estar aberta, a partir da temperatura e do alvo.
-//   abre quando  temperatura >= alvo
-//   fecha quando temperatura <= alvo - histerese
-//   entre os dois, mantem o estado atual
+// Decide controle automatico com acionamento 2 C abaixo do alvo.
+//   abre quando temperatura >= alvo - histerese
+//   fecha quando temperatura <= alvo - 2*histerese
+//   entre os limiares, mantem o estado atual
 class HysteresisController {
 public:
     HysteresisController(float targetC, float hysteresisC);
@@ -19,7 +19,8 @@ public:
 
     float target() const { return targetC_; }
     float hysteresis() const { return hysteresisC_; }
-    float closeThreshold() const { return targetC_ - hysteresisC_; }
+    float activationThreshold() const { return targetC_ - hysteresisC_; }
+    float closeThreshold() const { return targetC_ - (2.0f * hysteresisC_);
 
     bool decide(float temperatureC, bool valveCurrentlyOpen) const;
 
