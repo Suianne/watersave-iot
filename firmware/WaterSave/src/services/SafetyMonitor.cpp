@@ -31,10 +31,13 @@ Alert SafetyMonitor::update(bool valveOpen, float flowLpm, uint32_t dtMs,
                             bool leakCheckEnabled) {
     if (valveOpen) {
         openMs_ += dtMs;
-        noFlowMs_ = flowLpm < ServiceConfig::MIN_FLOW_WHEN_OPEN_LPM ? noFlowMs_ + dtMs : 0;
+
+        // TEMPORARIO: protecao de valvula aberta sem fluxo desativada
+        // para teste hidraulico com sensor YF-S201 distante.
+        // A protecao de tempo maximo aberto continua ativa.
+        noFlowMs_ = 0;
 
         if (openMs_ > ServiceConfig::MAX_OPEN_TIME_MS) return Alert::TEMPO_MAXIMO_EXCEDIDO;
-        if (noFlowMs_ > ServiceConfig::FLOW_TOLERANCE_MS) return Alert::SEM_FLUXO_VALVULA_ABERTA;
         return Alert::NENHUM;
     }
 
