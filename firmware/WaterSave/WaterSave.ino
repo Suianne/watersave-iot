@@ -1,10 +1,10 @@
 #include <Arduino.h>
 #include <math.h>
-
 #include "src/config/Config.h"
 #include "src/sensors/TemperatureSensor.h"
 #include "src/sensors/FlowSensor.h"
 #include "src/actuators/ValveController.h"
+#include "src/actuators/PumpController.h"
 #include "src/services/WaterSaveService.h"
 #include "src/services/HysteresisController.h"
 #include "src/services/NvsTargetStore.h"
@@ -13,33 +13,26 @@
 TemperatureSensor temperatureSensor(Pins::TEMPERATURE_SENSOR);
 FlowSensor flowSensor(Pins::FLOW_SENSOR);
 ValveController valveController(Pins::VALVE_RELAY);
-
+PumpController pumpController(Pins::PUMP_RELAY);
 service::NvsTargetStore targetStore;
 service::WaterSaveService waterSaveService(&targetStore);
 network::NetworkManager networkManager;
-
 unsigned long lastSerialLogMs = 0;
 
 void processNetworkCommand(const network::NetworkCommand& command) {
     bool accepted = false;
-    const bool targetIsValid =
-        !command.hasTargetTemperature ||
+    const bool targetIsValid = !command.hasTargetTemperature ||
         service::HysteresisController::isValidTarget(command.targetTemperature);
-
     if (targetIsValid) {
         if (command.code == 7) {
             accepted = command.hasTargetTemperature &&
                 waterSaveService.setTargetTemperature(command.targetTemperature);
         } else {
             accepted = waterSaveService.handleCommand(command.code);
-            if (accepted && command.hasTargetTemperature) {
-                accepted = waterSaveService.setTargetTemperature(
-                    command.targetTemperature
-                );
-            }
+            if (accepted && command.hasTargetTemperature)
+                accepted = waterSaveService.setTargetTemperature(command.targetTemperature);
         }
     }
-
     Serial.print(F("[COMANDO] "));
     Serial.print(command.id);
     Serial.println(accepted ? F(" aceito.") : F(" recusado."));
@@ -49,16 +42,15 @@ void processNetworkCommand(const network::NetworkCommand& command) {
 void setup() {
     Serial.begin(115200);
     delay(200);
-
     Serial.println();
-    Serial.println(F("WaterSave IoT - versao de demonstracao"));
-
+    Serial.println(F("WaterSave IoT - demo simplificada"));
+    // Repouso seguro: valvula fechada, bomba desligada.
     valveController.begin();
+    pumpController.begin();
     temperatureSensor.begin();
     flowSensor.begin();
     waterSaveService.begin(millis());
     networkManager.begin();
-
     Serial.println(F("Inicializacao concluida."));
 }
 
@@ -66,23 +58,25 @@ void loop() {
     float rawTemperatureC = NAN;
     const bool newTemperatureSample = temperatureSensor.update(rawTemperatureC);
     flowSensor.update();
-
     service::Inputs inputs;
     inputs.newTemperatureSample = newTemperatureSample;
     inputs.temperatureRawC = rawTemperatureC;
     inputs.flowLpm = flowSensor.getFlowRateLitersPerMinute();
-
-    // O controle local roda antes da comunicação.
     waterSaveService.update(inputs, millis());
-    valveController.setOpen(waterSaveService.valveShouldBeOpen());
+
+    const bool shouldOpen = waterSaveService.valveShouldBeOpen();
+    // Abrindo: comandar valvula e depois bomba. Fechando: bomba primeiro.
+    if (shouldOpen) {
+        valveController.setOpen(true);
+        pumpController.setOn(true);
+    } else {
+        pumpController.setOn(false);
+        valveController.setOpen(false);
+    }
 
     const service::Telemetry telemetry = waterSaveService.telemetry();
-
-    // Sem filas ou tarefa de rede: o loop consulta a API diretamente.
     network::NetworkCommand command = {};
-    if (networkManager.update(telemetry, command)) {
-        processNetworkCommand(command);
-    }
+    if (networkManager.update(telemetry, command)) processNetworkCommand(command);
 
     const unsigned long now = millis();
     if (now - lastSerialLogMs >= 2000) {
@@ -91,9 +85,7 @@ void loop() {
         if (telemetry.temperatureValid) {
             Serial.print(telemetry.temperatureC, 2);
             Serial.print(F(" C"));
-        } else {
-            Serial.print(F("INVALIDA"));
-        }
+        } else Serial.print(F("INVALIDA"));
         Serial.print(F(" | Alvo: "));
         Serial.print(telemetry.targetC, 1);
         Serial.print(F(" C | Vazao: "));
@@ -102,7 +94,9 @@ void loop() {
         Serial.print(telemetry.volumeL, 3);
         Serial.print(F(" L | Estado: "));
         Serial.print(static_cast<int>(telemetry.state));
-        Serial.print(F(" | Valvula logica: "));
-        Serial.println(telemetry.valveOpen ? F("ABERTA") : F("FECHADA"));
+        Serial.print(F(" | Valvula: "));
+        Serial.print(telemetry.valveOpen ? F("ABERTA") : F("FECHADA"));
+        Serial.print(F(" | Bomba: "));
+        Serial.println(pumpController.isOn() ? F("LIGADA") : F("DESLIGADA"));
     }
 }

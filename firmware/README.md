@@ -1,62 +1,51 @@
 # Firmware WaterSave
-
-Sketch integrado para a placa ESP32-WROOM, desenvolvido na Arduino IDE.
+Sketch integrado simplificado para ESP32-WROOM, desenvolvido na Arduino IDE.
 
 ## O que faz
-
-- Lê temperatura com o DS18B20.
-- Mede vazão com o YF-S201.
-- Executa controle automático com alvo padrão de 35 °C e histerese de 2 °C.
-- Aplica as proteções da camada de serviço.
-- Envia telemetria à API e consulta comandos por HTTP.
+- Lê temperatura com DS18B20 e vazão com YF-S201.
+- Controle automático com alvo padrão 35 °C e histerese 2 °C.
+- Aplica proteções da camada de serviço.
+- Aciona bomba e válvula juntas: a bomba fica ligada somente quando a válvula recebe comando de abertura.
+- Envia telemetria e consulta comandos via HTTP.
 
 ## Camadas
-
-~~~text
-Sensores -> WaterSaveService -> ValveController
-                  |
+```text
+Sensores -> WaterSaveService -> ValveController + PumpController
                   +----------> NetworkManager -> API Flask
-~~~
-
-- sensors: leitura dos sensores.
+```
+- sensors: leitura.
 - services: controle, estados, validação e segurança.
-- actuators: acionamento lógico do relé.
-- network: conexão Wi-Fi e chamadas HTTP.
+- actuators: relés da válvula e bomba.
+- network: Wi-Fi e HTTP.
 
-A comunicação é executada pelo próprio loop principal, sem filas ou tarefa FreeRTOS dedicada. Isso deixa o fluxo mais simples para acompanhar durante a demonstração. As requisições HTTP são síncronas e podem pausar brevemente o loop; esta versão é voltada ao protótipo didático, não a uma instalação de produção.
+A bomba é atuador interno, sem campo de telemetria, comando individual ou controle no dashboard; ela acompanha a válvula.
 
-## Preparar a Arduino IDE
+## GPIOs e níveis físicos testados
+| Componente | GPIO | Acionado | Repouso |
+|---|---:|---|---|
+| DS18B20 DATA | 4 | — | — |
+| YF-S201 SIGNAL | 25 | pulsos | — |
+| Relé da válvula | 27 | HIGH abre | LOW fecha |
+| Relé da bomba | 26 | LOW liga | HIGH desliga |
 
-Instale pelo Library Manager:
+**Remaneje o sinal do YF-S201 para GPIO 25.** O GPIO 27 agora é usado pelo relé da válvula. Verifique o condicionamento; não conecte sinal de 5 V diretamente a GPIO.
 
-- OneWire
-- DallasTemperature
-- ArduinoJson 7.4.3
+## Arduino IDE
+Instale OneWire, DallasTemperature e ArduinoJson 7.4.3 pelo Library Manager. Abra `firmware/WaterSave/WaterSave.ino` e selecione a ESP32-WROOM.
 
-Abra firmware/WaterSave/WaterSave.ino e selecione a placa ESP32-WROOM correspondente.
+## Rede
+Configure localmente `src/network/NetworkConfig.h`: WIFI_SSID, WIFI_PASSWORD e API_BASE_URL. Não publique credenciais.
 
-## Configurar a rede
+## Relés e potência
+- Níveis de acionamento foram confirmados em bancada: válvula HIGH, bomba LOW.
+- Alimente módulos de relé pela tensão nominal especificada no módulo (não pelo GPIO).
+- Cargas de 12 V usam fonte externa apropriada e contatos dos relés.
+- Para ambas, use COM/NO de modo que carga fique desenergizada em repouso; confirme pinagem e corrente nominal.
+- Válvula: positivo 12 V em COM, NO no positivo da válvula, negativo da válvula ao negativo da fonte.
+- Bomba: usar contatos COM/NO para desligar em repouso. Não operar a seco ou contra saída bloqueada.
+- Confira alimentação, corrente, contatos, fios e supressão de transientes antes de energizar.
 
-Edite localmente src/network/NetworkConfig.h:
+## Sequência física
+Inicialização: válvula fechada e bomba desligada. Quando o controle abrir a válvula, firmware aciona a válvula (GPIO 27 HIGH) e a bomba (GPIO 26 LOW). Ao fechar/falhar, desliga bomba antes de fechar a válvula. O modo manual do dashboard continua comandando apenas a válvula lógica, mas a bomba acompanha essa saída no firmware.
 
-- WIFI_SSID: nome da rede.
-- WIFI_PASSWORD: senha da rede.
-- API_BASE_URL: IP do computador que executa a API, por exemplo http://192.168.1.10:5000.
-
-Não publique credenciais reais no GitHub. O computador e o ESP32 precisam estar na mesma rede.
-
-## Pinos de referência
-
-| Componente | GPIO |
-|---|---:|
-| DS18B20 DATA | 4 |
-| YF-S201 SIGNAL | 27 |
-| Relé IN1 | 26 |
-
-Confirme os GPIOs na placa utilizada e confira o diagrama de ligação antes de energizar o circuito.
-
-## Segurança
-
-A saída física do relé permanece desabilitada em src/config/Config.h (PHYSICAL_OUTPUT_ENABLED = false). Assim, os testes de software e a demonstração serial/API podem ocorrer sem acionar a válvula.
-
-Não habilite o relé antes de verificar tensão, corrente, polaridade, compatibilidade elétrica, proteção contra transientes e funcionamento hidráulico. O campo valvulaAberta da API representa a decisão lógica do serviço, não uma confirmação física.
+A API/dashboard não expõem a bomba separadamente. `valvulaAberta` informa estado lógico comandado, não confirmação de movimento físico. Protótipo didático; não usar como instalação permanente.
