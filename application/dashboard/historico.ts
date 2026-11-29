@@ -3,9 +3,9 @@ import { LIMITE_DADOS_ATUALIZADOS_S, type Telemetria } from './contrato'
 export interface PontoHistorico {
   t: number
   temperatura: number | null
-  /** temperatura-alvo (limite de abertura) */
+  /** alvo - histerese (limite de abertura) */
   alvo: number | null
-  /** alvo - histerese (limite de fechamento) */
+  /** alvo - 2*histerese (limite de fechamento) */
   fecha: number | null
   vazao: number | null
   /** 1 = válvula aberta, 0 = fechada (área sombreada no gráfico de vazão) */
@@ -20,8 +20,8 @@ export function pontoDaTelemetria(instante: number, telemetria: Telemetria): Pon
   return {
     t: instante,
     temperatura: telemetria.temperaturaAtual,
-    alvo: telemetria.temperaturaAlvo,
-    fecha: telemetria.temperaturaAlvo - telemetria.histerese,
+    alvo: telemetria.temperaturaAlvo - telemetria.histerese,
+    fecha: telemetria.temperaturaAlvo - 2 * telemetria.histerese,
     vazao: telemetria.vazao,
     valvula: telemetria.valvulaAberta ? 1 : 0,
   }
