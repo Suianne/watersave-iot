@@ -23,9 +23,9 @@ export type Comando = (typeof Comando)[keyof typeof Comando]
 export interface Telemetria {
   /** °C; null quando a leitura é inválida (ex.: -127 do DS18B20 desconectado) */
   temperaturaAtual: number | null
-  /** °C; a válvula abre quando temperaturaAtual >= temperaturaAlvo */
+  /** °C; a válvula abre quando temperaturaAtual >= temperaturaAlvo - histerese */
   temperaturaAlvo: number
-  /** °C; a válvula fecha quando temperaturaAtual <= temperaturaAlvo - histerese */
+  /** °C; fecha quando temperaturaAtual <= temperaturaAlvo - 2*histerese */
   histerese: number
   /** L/min */
   vazao: number
@@ -145,10 +145,10 @@ export function leituraTemperaturaValida(valor: unknown): valor is number {
 
 export type ZonaTemperatura = 'acima' | 'faixa' | 'abaixo'
 
-/** Regra de histerese: abre em T >= alvo, fecha em T <= alvo - histerese, mantém no meio. */
+/** Regra: abre em T >= alvo - histerese; fecha em T <= alvo - 2*histerese; mantém no meio. */
 export function zonaTemperatura(temperatura: number, alvo: number, histerese: number): ZonaTemperatura {
-  if (temperatura >= alvo) return 'acima'
-  if (temperatura > alvo - histerese) return 'faixa'
+  if (temperatura >= alvo - histerese) return 'acima'
+  if (temperatura > alvo - 2 * histerese) return 'faixa'
   return 'abaixo'
 }
 
