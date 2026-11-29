@@ -60,11 +60,11 @@ describe('parseTelemetria (estrutura dos dados recebidos do ESP32)', () => {
 })
 
 describe('zonaTemperatura (regra de histerese)', () => {
-  it('abre a partir do alvo, mantém dentro da faixa e fecha abaixo de alvo - histerese', () => {
+  it('aciona em 33 °C, mantém entre 33 e 31 °C e desliga em 31 °C (alvo 35)', () => {
     expect(zonaTemperatura(35, 35, 2)).toBe('acima')
-    expect(zonaTemperatura(34.9, 35, 2)).toBe('faixa')
-    expect(zonaTemperatura(33.1, 35, 2)).toBe('faixa')
-    expect(zonaTemperatura(33, 35, 2)).toBe('abaixo')
+    expect(zonaTemperatura(33, 35, 2)).toBe('acima')
+    expect(zonaTemperatura(32, 35, 2)).toBe('faixa')
+    expect(zonaTemperatura(31, 35, 2)).toBe('abaixo')
   })
 })
 
