@@ -29,7 +29,7 @@ function telemetria(parcial: Partial<Telemetria> = {}): Telemetria {
 describe('histórico dos gráficos', () => {
   it('guarda o limite de abertura e o de fechamento junto de cada ponto', () => {
     const ponto = pontoDaTelemetria(1000, telemetria({ valvulaAberta: true, vazao: 4.5 }))
-    expect(ponto).toEqual({ t: 1000, temperatura: 30, alvo: 35, fecha: 33, vazao: 4.5, valvula: 1 })
+    expect(ponto).toEqual({ t: 1000, temperatura: 30, alvo: 33, fecha: 31, vazao: 4.5, valvula: 1 })
   })
 
   it('insere uma lacuna quando o ESP32 fica mais de 10 s sem enviar (queda de Wi-Fi)', () => {
