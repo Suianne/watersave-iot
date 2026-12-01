@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { LIMITE_DADOS_ATUALIZADOS_S, NOME_COMANDO, type Comando, type Telemetria } from './contrato'
 import { gravarJson, lerLista } from './armazenamento'
-import type { Configuracao, TipoFonte } from './configuracao'
+import type { Configuracao } from './configuracao'
 import { eventosDaTransicao, type Evento, type NovoEvento } from './eventos'
 import { formatarTemperatura } from './formatar'
 import { adicionarPonto, adicionarPontos, pontoDaTelemetria, type PontoHistorico } from './historico'
 import { comandoConfirmado } from './intertravamentos'
-import { notificar } from './notificacoes'
 import { TransporteHttp } from './transporte/http'
-import { TransporteSimulado } from './transporte/simulado'
 import type { StatusConexao, Transporte } from './transporte/tipos'
 
 /** entregueEm: quando o transporte informou que o ESP32 recebeu e avaliou o comando */
@@ -22,8 +20,9 @@ const PRAZO_APOS_ENTREGA_MS = 6000
 const MAX_EVENTOS = 200
 const INTERVALO_SALVAMENTO_MS = 5000
 
-const chaveHistorico = (fonte: TipoFonte) => `watersave:historico:${fonte}`
-const chaveEventos = (fonte: TipoFonte) => `watersave:eventos:${fonte}`
+// o sufixo :api vem da época em que havia também o modo simulação; manter preserva o histórico salvo
+const CHAVE_HISTORICO = 'watersave:historico:api'
+const CHAVE_EVENTOS = 'watersave:eventos:api'
 
 let contadorEventos = 0
 
@@ -34,23 +33,20 @@ function descreverPendente(pendente: Pendente): string {
 }
 
 /**
- * Estado do dashboard: conecta na fonte de dados, guarda histórico e ocorrências
+ * Estado do dashboard: conecta na API, guarda histórico e ocorrências
  * e acompanha se os comandos enviados foram aplicados pelo ESP32.
- * O componente que usa este hook deve ser remontado (key) quando a fonte mudar.
  */
 export function useSistema(configuracao: Configuracao) {
-  const { fonte } = configuracao
-  // string estável: reconecta só quando a fonte ou o endereço da API mudam
-  const idConexao = JSON.stringify(fonte === 'api' ? configuracao.api : 'simulacao')
+  // string estável: reconecta só quando o endereço da API muda
+  const idConexao = JSON.stringify(configuracao.api)
 
   const [telemetria, setTelemetria] = useState<Telemetria | null>(null)
   const [ultimaAtualizacao, setUltimaAtualizacao] = useState<number | null>(null)
   const [conexao, setConexao] = useState<{ status: StatusConexao; detalhe?: string }>({ status: 'conectando' })
   const [dispositivoOnline, setDispositivoOnline] = useState(false)
-  const [historico, setHistorico] = useState<PontoHistorico[]>(() => lerLista(chaveHistorico(fonte)))
-  const [eventos, setEventos] = useState<Evento[]>(() => lerLista(chaveEventos(fonte)))
+  const [historico, setHistorico] = useState<PontoHistorico[]>(() => lerLista(CHAVE_HISTORICO))
+  const [eventos, setEventos] = useState<Evento[]>(() => lerLista(CHAVE_EVENTOS))
   const [pendente, setPendente] = useState<Pendente | null>(null)
-  const [simulador, setSimulador] = useState<TransporteSimulado | null>(null)
   const [agora, setAgora] = useState(() => Date.now())
 
   const transporteRef = useRef<Transporte | null>(null)
@@ -65,13 +61,11 @@ export function useSistema(configuracao: Configuracao) {
     const instante = Date.now()
     const comId = novos.map((evento) => ({ ...evento, t: instante, id: `${instante}-${contadorEventos++}` }))
     setEventos((atuais) => [...comId.reverse(), ...atuais].slice(0, MAX_EVENTOS))
-    for (const evento of novos) if (evento.nivel === 'falha') notificar(evento.titulo, evento.detalhe)
   }, [])
 
-  // conexão com a fonte de dados
+  // conexão com a API
   useEffect(() => {
-    const config = JSON.parse(idConexao) as Configuracao['api'] | 'simulacao'
-    const transporte = config === 'simulacao' ? new TransporteSimulado() : new TransporteHttp(config)
+    const transporte: Transporte = new TransporteHttp(JSON.parse(idConexao) as Configuracao['api'])
     transporteRef.current = transporte
     anteriorRef.current = null
     onlineRef.current = null
@@ -79,7 +73,6 @@ export function useSistema(configuracao: Configuracao) {
     setUltimaAtualizacao(null)
     setPendente(null)
     setDispositivoOnline(false)
-    setSimulador(transporte instanceof TransporteSimulado ? transporte : null)
 
     const mudarOnline = (online: boolean) => {
       const antes = onlineRef.current
@@ -178,16 +171,16 @@ export function useSistema(configuracao: Configuracao) {
     historicoRef.current = historico
     if (Date.now() - ultimoSalvamentoRef.current < INTERVALO_SALVAMENTO_MS) return
     ultimoSalvamentoRef.current = Date.now()
-    gravarJson(chaveHistorico(fonte), historico)
-  }, [historico, fonte])
+    gravarJson(CHAVE_HISTORICO, historico)
+  }, [historico])
 
   useEffect(() => {
     eventosRef.current = eventos
-    gravarJson(chaveEventos(fonte), eventos)
-  }, [eventos, fonte])
+    gravarJson(CHAVE_EVENTOS, eventos)
+  }, [eventos])
 
   useEffect(() => {
-    const salvarAgora = () => gravarJson(chaveHistorico(fonte), historicoRef.current)
+    const salvarAgora = () => gravarJson(CHAVE_HISTORICO, historicoRef.current)
     window.addEventListener('pagehide', salvarAgora)
     document.addEventListener('visibilitychange', salvarAgora)
     return () => {
@@ -195,7 +188,7 @@ export function useSistema(configuracao: Configuracao) {
       document.removeEventListener('visibilitychange', salvarAgora)
       salvarAgora()
     }
-  }, [fonte])
+  }, [])
 
   // o transporte informa se o comando chegou ao ESP32; a telemetria, se ele foi aplicado
   const acompanharEnvio = useCallback(
@@ -242,8 +235,8 @@ export function useSistema(configuracao: Configuracao) {
   const limparHistorico = useCallback(() => {
     setHistorico([])
     setEventos([])
-    gravarJson(chaveHistorico(fonte), [])
-  }, [fonte])
+    gravarJson(CHAVE_HISTORICO, [])
+  }, [])
 
   const dadosAtualizados =
     ultimaAtualizacao !== null && agora - ultimaAtualizacao <= LIMITE_DADOS_ATUALIZADOS_S * 1000
@@ -257,7 +250,6 @@ export function useSistema(configuracao: Configuracao) {
     historico,
     eventos,
     pendente,
-    simulador,
     agora,
     enviarComando,
     enviarTemperaturaAlvo,

@@ -1,8 +1,14 @@
 import { useState, type FormEvent } from 'react'
-import { FAIXA_TEMPERATURA_ALVO, type Telemetria } from '../../contrato'
+import { FAIXA_TEMPERATURA_ALVO, limiarAbertura, limiarFechamento, type Telemetria } from '../../contrato'
 import { formatarNumero, formatarTemperatura } from '../../formatar'
 import { validarTemperaturaAlvo, type Disponibilidade } from '../../intertravamentos'
 import { Cartao } from '../Cartao'
+import { Icone } from '../Icones'
+
+/** "abre em X e fecha em Y" para um alvo: a válvula nunca age no alvo em si */
+function limiares(alvo: number, histerese: number): string {
+  return `abre em ${formatarTemperatura(limiarAbertura(alvo, histerese))} e fecha em ${formatarTemperatura(limiarFechamento(alvo, histerese))}`
+}
 
 interface Props {
   telemetria: Telemetria | null
@@ -29,15 +35,26 @@ export function CartaoAlvo({ telemetria, disponibilidade, valorPendente, aoEnvia
   }
 
   const { min, max } = FAIXA_TEMPERATURA_ALVO
+  const previa = telemetria && entrada ? validarTemperaturaAlvo(entrada) : null
 
   return (
-    <Cartao titulo="Temperatura-alvo" destaque="neutro">
-      <p className="valor" data-testid="temperatura-alvo">
-        {telemetria ? formatarTemperatura(telemetria.temperaturaAlvo) : '--'}
-      </p>
-      <p className="nota nota--suave">
-        Histerese: {telemetria ? `${formatarNumero(telemetria.histerese)} °C` : '--'}
-      </p>
+    <Cartao titulo="Temperatura-alvo" className="cartao-alvo">
+      <div className="alvo__linha">
+        <p className="valor valor--alvo" data-testid="temperatura-alvo">
+          {telemetria ? (
+            <>
+              {formatarNumero(telemetria.temperaturaAlvo, 1)}
+              <span className="valor__unidade"> °C</span>
+            </>
+          ) : (
+            '--'
+          )}
+        </p>
+        <p className="nota nota--suave">Histerese: {telemetria ? `${formatarNumero(telemetria.histerese)} °C` : '--'}</p>
+      </div>
+      {telemetria && (
+        <p className="nota">A válvula {limiares(telemetria.temperaturaAlvo, telemetria.histerese)}.</p>
+      )}
       <form className="form-alvo" onSubmit={enviar} noValidate>
         <label className="visualmente-oculto" htmlFor="novo-alvo">
           Nova temperatura-alvo em °C
@@ -56,8 +73,14 @@ export function CartaoAlvo({ telemetria, disponibilidade, valorPendente, aoEnvia
           Aplicar
         </button>
       </form>
+      {previa?.ok && telemetria && (
+        <p className="nota nota--suave">
+          Com {formatarTemperatura(previa.valor)}: {limiares(previa.valor, telemetria.histerese)}.
+        </p>
+      )}
       {erro && (
-        <p className="nota nota--falha" role="alert">
+        <p className="nota nota--falha nota--com-icone" role="alert">
+          <Icone nome="alerta" tamanho={16} />
           {erro}
         </p>
       )}

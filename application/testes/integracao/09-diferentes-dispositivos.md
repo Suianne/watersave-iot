@@ -27,6 +27,6 @@ Pré-teste: em 16/11/2026, a simulação foi conferida no Chromium a 1366 px e a
 
 ## Registro
 
-| Data | Responsável | Fonte (simulação / ESP32) | Resultado | Evidência |
+| Data | Responsável | Fonte (ESP32 / ESP32 simulado) | Resultado | Evidência |
 |---|---|---|---|---|
 | | | | | |

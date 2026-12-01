@@ -3,6 +3,7 @@ import type { NivelAlerta } from '../contrato'
 import type { Evento } from '../eventos'
 import { formatarMomento } from '../formatar'
 import { Cartao } from './Cartao'
+import { Icone } from './Icones'
 
 const ROTULO_NIVEL: Record<NivelAlerta, string> = { info: 'Info', aviso: 'Aviso', falha: 'Falha' }
 
@@ -41,12 +42,18 @@ export function PainelAlertas({ eventos, agora }: Props) {
       }
     >
       {lista.length === 0 ? (
-        <p className="nota nota--suave">Nenhuma ocorrência registrada.</p>
+        <p className="nota nota--suave nota--com-icone eventos__vazio">
+          <Icone nome="check" tamanho={24} />
+          Nenhuma ocorrência registrada.
+        </p>
       ) : (
         <ol className="eventos" aria-live="polite">
           {lista.map((evento) => (
             <li key={evento.id} className={`evento evento--${evento.nivel}`}>
-              <span className="evento__nivel">{ROTULO_NIVEL[evento.nivel]}</span>
+              <span className="evento__nivel">
+                <Icone nome={evento.nivel === 'info' ? 'info' : 'alerta'} tamanho={14} />
+                {ROTULO_NIVEL[evento.nivel]}
+              </span>
               <div className="evento__corpo">
                 <strong>{evento.titulo}</strong>
                 {evento.detalhe && <p>{evento.detalhe}</p>}

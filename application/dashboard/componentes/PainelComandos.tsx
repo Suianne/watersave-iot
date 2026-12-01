@@ -1,6 +1,7 @@
 import { Comando, NOME_COMANDO } from '../contrato'
 import { avaliarComando, verificarConexao, type ContextoComando } from '../intertravamentos'
 import { Cartao } from './Cartao'
+import { Icone } from './Icones'
 
 interface Props {
   contexto: ContextoComando
@@ -12,7 +13,7 @@ interface Props {
 export function PainelComandos({ contexto, pendente, aoSolicitar }: Props) {
   const conexao = verificarConexao(contexto)
 
-  function botao(comando: Comando, classe = '') {
+  function botao(comando: Comando, classe = '', icone?: 'parar') {
     const { permitido, motivo } = avaliarComando(comando, contexto)
     return (
       <div className="comando">
@@ -23,6 +24,7 @@ export function PainelComandos({ contexto, pendente, aoSolicitar }: Props) {
           aria-busy={pendente === comando}
           onClick={() => aoSolicitar(comando)}
         >
+          {icone && <Icone nome={icone} tamanho={24} />}
           {pendente === comando ? 'Aguardando ESP32…' : NOME_COMANDO[comando]}
         </button>
         {/* sem conexão o motivo é o mesmo para todos: aparece uma vez só, no topo */}
@@ -33,23 +35,38 @@ export function PainelComandos({ contexto, pendente, aoSolicitar }: Props) {
 
   return (
     <Cartao titulo="Comandos" className="painel-comandos">
-      {!conexao.permitido && <p className="nota nota--aviso">{conexao.motivo}</p>}
-      {botao(Comando.PARADA_EMERGENCIA, 'botao--perigo botao--grande')}
+      {!conexao.permitido && (
+        <p className="nota nota--aviso nota--com-icone">
+          <Icone nome="alerta" tamanho={16} />
+          {conexao.motivo}
+        </p>
+      )}
+      <div className="comandos__grupos">
+        <div className="comandos__grupo comandos__grupo--emergencia">
+          {botao(Comando.PARADA_EMERGENCIA, 'botao--perigo botao--grande', 'parar')}
+        </div>
 
-      <h3 className="subtitulo">Modo de operação</h3>
-      <div className="grupo-comandos">
-        {botao(Comando.MODO_AUTOMATICO)}
-        {botao(Comando.MODO_MANUAL)}
+        <div className="comandos__grupo">
+          <h3 className="subtitulo">Modo de operação</h3>
+          <div className="grupo-comandos">
+            {botao(Comando.MODO_AUTOMATICO)}
+            {botao(Comando.MODO_MANUAL)}
+          </div>
+        </div>
+
+        <div className="comandos__grupo">
+          <h3 className="subtitulo">Válvula (modo manual)</h3>
+          <div className="grupo-comandos">
+            {botao(Comando.ABRIR_VALVULA, 'botao--primario')}
+            {botao(Comando.FECHAR_VALVULA)}
+          </div>
+        </div>
+
+        <div className="comandos__grupo">
+          <h3 className="subtitulo">Falhas</h3>
+          {botao(Comando.RESETAR_FALHA)}
+        </div>
       </div>
-
-      <h3 className="subtitulo">Válvula (modo manual)</h3>
-      <div className="grupo-comandos">
-        {botao(Comando.ABRIR_VALVULA, 'botao--primario')}
-        {botao(Comando.FECHAR_VALVULA)}
-      </div>
-
-      <h3 className="subtitulo">Falhas</h3>
-      {botao(Comando.RESETAR_FALHA)}
     </Cartao>
   )
 }

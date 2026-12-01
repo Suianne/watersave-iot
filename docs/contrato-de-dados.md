@@ -137,3 +137,4 @@ Um comando só aparece como expirado 5 segundos depois do fim da validade. Essa 
 - A saída física do relé permanece desabilitada até validação elétrica e hidráulica.
 - A confirmação significa que o serviço avaliou o comando; não significa necessariamente que o aceitou. O dashboard confere o efeito na telemetria seguinte.
 - Comandos expiram em 10 s se o ESP32 não os buscar.
+- Válvula aberta por mais de 120 s seguidos, também no modo manual: o firmware fecha a válvula e entra em FALHA com `TEMPO_MAXIMO_EXCEDIDO` (`ServiceConfig::MAX_OPEN_TIME_MS`). O dashboard mostra esse tempo no cartão da válvula.

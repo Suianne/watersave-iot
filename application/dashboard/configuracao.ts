@@ -5,10 +5,7 @@ export interface ConfigApi {
   url: string
 }
 
-export type TipoFonte = 'simulacao' | 'api'
-
 export interface Configuracao {
-  fonte: TipoFonte
   api: ConfigApi
 }
 
@@ -25,11 +22,7 @@ const CHAVE = 'watersave:configuracao'
 
 export function carregarConfiguracao(): Configuracao {
   const salva = lerJson<Partial<Configuracao>>(CHAVE, {})
-  return {
-    // configurações antigas com fonte "mqtt" voltam para a simulação
-    fonte: salva.fonte === 'api' ? 'api' : 'simulacao',
-    api: { url: salva.api?.url || urlApiPadrao() },
-  }
+  return { api: { url: salva.api?.url || urlApiPadrao() } }
 }
 
 export function salvarConfiguracao(configuracao: Configuracao): void {

@@ -33,6 +33,12 @@ export function formatarMomento(instante: number, agora = Date.now()): string {
   return `${data.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} ${formatarHora(instante)}`
 }
 
+/** Duração em m:ss, ex.: 1:05. */
+export function formatarDuracao(ms: number): string {
+  const segundos = Math.max(0, Math.floor(ms / 1000))
+  return `${Math.floor(segundos / 60)}:${String(segundos % 60).padStart(2, '0')}`
+}
+
 export function formatarTempoDecorrido(ms: number): string {
   const segundos = Math.max(0, Math.round(ms / 1000))
   if (segundos < 60) return `há ${segundos} s`

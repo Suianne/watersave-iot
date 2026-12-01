@@ -34,6 +34,8 @@ NOME_COMANDO = {
     7: "atualizar temperatura-alvo",
 }
 ALVO_MIN, ALVO_MAX = 20.0, 70.0
+# Mesmo limite do firmware (ServiceConfig::MAX_OPEN_TIME_MS): aberta por mais tempo, fecha e entra em FALHA.
+TEMPO_MAXIMO_ABERTA_S = 120
 TIMEOUT_HTTP_S = 1.5
 
 
@@ -48,18 +50,25 @@ class Esp32Simulado:
         self.vazao = 0.0
         self.volume = 0.0
         self.temperatura = 33.5
+        self.tempo_aberta = 0.0
 
     def avancar(self, dt):
         t = time.monotonic() - self.inicio
         self.temperatura = 33.5 + 6.5 * math.sin(2 * math.pi * t / 120) + random.uniform(-0.1, 0.1)
         self.vazao = max(0.0, 5.0 + random.uniform(-0.2, 0.2)) if self.valvula else 0.0
         self.volume += self.vazao / 60 * dt
+        self.tempo_aberta = self.tempo_aberta + dt if self.valvula else 0.0
 
-        if self.estado == INICIANDO and t >= 2:
+        # Proteção de tempo máximo: vale também no modo manual, como no firmware.
+        if self.tempo_aberta > TEMPO_MAXIMO_ABERTA_S:
+            self.valvula, self.estado, self.alerta = False, FALHA, "TEMPO_MAXIMO_EXCEDIDO"
+            self.tempo_aberta = 0.0
+        elif self.estado == INICIANDO and t >= 2:
             self.estado = AGUARDANDO
-        elif self.estado == AGUARDANDO and self.temperatura >= self.alvo:
+        # Mesmos limiares do firmware: abre em alvo - histerese e fecha em alvo - 2 × histerese.
+        elif self.estado == AGUARDANDO and self.temperatura >= self.alvo - self.histerese:
             self.valvula, self.estado = True, TRANSFERINDO
-        elif self.estado == TRANSFERINDO and self.temperatura <= self.alvo - self.histerese:
+        elif self.estado == TRANSFERINDO and self.temperatura <= self.alvo - 2 * self.histerese:
             self.valvula, self.estado = False, AGUARDANDO
 
     def telemetria(self):

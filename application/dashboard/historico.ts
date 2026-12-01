@@ -1,4 +1,4 @@
-import { LIMITE_DADOS_ATUALIZADOS_S, type Telemetria } from './contrato'
+import { LIMITE_DADOS_ATUALIZADOS_S, limiarAbertura, limiarFechamento, type Telemetria } from './contrato'
 
 export interface PontoHistorico {
   t: number
@@ -8,8 +8,10 @@ export interface PontoHistorico {
   /** alvo - 2*histerese (limite de fechamento) */
   fecha: number | null
   vazao: number | null
-  /** 1 = válvula aberta, 0 = fechada (área sombreada no gráfico de vazão) */
+  /** 1 = válvula aberta, 0 = fechada (área sombreada nos gráficos) */
   valvula: number | null
+  /** L acumulados desde que o ESP32 ligou; ausente nos pontos salvos antes de 01/12/2026 */
+  volume?: number | null
 }
 
 /** ~3 h de dados a cada 2 s */
@@ -20,15 +22,16 @@ export function pontoDaTelemetria(instante: number, telemetria: Telemetria): Pon
   return {
     t: instante,
     temperatura: telemetria.temperaturaAtual,
-    alvo: telemetria.temperaturaAlvo - telemetria.histerese,
-    fecha: telemetria.temperaturaAlvo - 2 * telemetria.histerese,
+    alvo: limiarAbertura(telemetria.temperaturaAlvo, telemetria.histerese),
+    fecha: limiarFechamento(telemetria.temperaturaAlvo, telemetria.histerese),
     vazao: telemetria.vazao,
     valvula: telemetria.valvulaAberta ? 1 : 0,
+    volume: telemetria.volumeTransferido,
   }
 }
 
 function lacuna(instante: number): PontoHistorico {
-  return { t: instante, temperatura: null, alvo: null, fecha: null, vazao: null, valvula: null }
+  return { t: instante, temperatura: null, alvo: null, fecha: null, vazao: null, valvula: null, volume: null }
 }
 
 export function ehLacuna(ponto: PontoHistorico): boolean {
@@ -64,11 +67,21 @@ export function filtrarJanela(historico: PontoHistorico[], janelaMs: number | nu
   return historico.filter((ponto) => ponto.t >= inicio)
 }
 
-/** Reduz a quantidade de pontos para o gráfico continuar leve, sem perder as lacunas. */
+/**
+ * Reduz a quantidade de pontos para o gráfico continuar leve, sem perder as lacunas
+ * nem os pontos em que a válvula mudou (senão a faixa de válvula aberta se desloca).
+ */
 export function reduzir(historico: PontoHistorico[], maxPontos = MAX_PONTOS_GRAFICO): PontoHistorico[] {
   if (historico.length <= maxPontos) return historico
   const passo = Math.ceil(historico.length / maxPontos)
+  const valvulaMudou = (a: number, b: number) =>
+    a >= 0 && b < historico.length && historico[a].valvula !== historico[b].valvula
   return historico.filter(
-    (ponto, indice) => indice % passo === 0 || indice === historico.length - 1 || ehLacuna(ponto),
+    (ponto, indice) =>
+      indice % passo === 0 ||
+      indice === historico.length - 1 ||
+      ehLacuna(ponto) ||
+      valvulaMudou(indice - 1, indice) ||
+      valvulaMudou(indice, indice + 1),
   )
 }

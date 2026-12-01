@@ -9,12 +9,12 @@ computador da API, conforme `docs/contrato-de-dados.md`. Sem o ESP32, dá para f
 ## Passos
 
 1. Rodar `npm run dev` e abrir o dashboard.
-2. Em **Fonte de dados**, escolher **ESP32 real pela API**, conferir o endereço (porta 5000 do computador da
-   API) e clicar em **Salvar e conectar**, com o ESP32 ainda desligado.
+2. Em **Conexão**, conferir o endereço (porta 5000 do computador da API) e clicar em **Salvar e conectar**,
+   com o ESP32 ainda desligado.
 3. Ligar o ESP32.
 4. Desligar o ESP32 da tomada e esperar 15 s.
 5. Parar a API (Ctrl+C no terminal dela) e depois iniciá-la de novo.
-6. Em **Fonte de dados**, trocar o endereço por um errado (ex.: porta 5001).
+6. Em **Conexão**, trocar o endereço por um errado (ex.: porta 5001).
 
 ## Resultado esperado
 
@@ -32,6 +32,6 @@ de conexão contra uma API falsa.
 
 ## Registro
 
-| Data | Responsável | Fonte (simulação / ESP32) | Resultado | Evidência |
+| Data | Responsável | Fonte (ESP32 / ESP32 simulado) | Resultado | Evidência |
 |---|---|---|---|---|
 | | | | | |

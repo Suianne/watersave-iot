@@ -39,8 +39,57 @@ describe('indicadores', () => {
     )
     expect(screen.getByTestId('temperatura-atual').textContent).toBe('36,4 °C')
     expect(screen.getByTestId('vazao').textContent).toBe('4,8 L/min')
-    expect(screen.getByTestId('volume').textContent).toBe('1,26 L')
-    expect(screen.getByText(/condição de abertura/)).toBeTruthy()
+    // 1 casa: o YF-S201 erra cerca de 10%
+    expect(screen.getByTestId('volume').textContent).toBe('1,3 L')
+    expect(screen.getByText('Fecha quando cair a 31,0 °C (faltam 5,4 °C)')).toBeTruthy()
+  })
+
+  it('dizem quanto falta para a válvula abrir, conforme o estado', () => {
+    const { rerender } = render(
+      <CartaoTemperatura
+        telemetria={telemetria({ temperaturaAtual: 31.6, valvulaAberta: false, estadoSistema: EstadoSistema.AGUARDANDO })}
+        atualizado
+      />,
+    )
+    expect(screen.getByText('Faltam 1,4 °C para abrir (33,0 °C)')).toBeTruthy()
+
+    rerender(<CartaoTemperatura telemetria={telemetria({ estadoSistema: EstadoSistema.MANUAL })} atualizado />)
+    expect(screen.getByText('Modo manual: a temperatura não comanda a válvula')).toBeTruthy()
+  })
+
+  it('mostram a tendência só quando há leituras suficientes', () => {
+    const { rerender } = render(<CartaoTemperatura telemetria={telemetria()} atualizado tendencia={1.24} />)
+    expect(screen.getByTestId('tendencia').textContent).toBe('↑ Subindo 1,2 °C/min')
+    rerender(<CartaoTemperatura telemetria={telemetria()} atualizado tendencia={0.1} />)
+    expect(screen.getByTestId('tendencia').textContent).toBe('→ Estável')
+    rerender(<CartaoTemperatura telemetria={telemetria()} atualizado tendencia={null} />)
+    expect(screen.queryByTestId('tendencia')).toBeNull()
+  })
+
+  it('mostram há quanto tempo a válvula está aberta em relação ao limite de 2 min do firmware', () => {
+    const aberta = { atual: { inicio: 0, primeiraAberta: 2000, fim: null, volume: 3.14 }, ultima: null }
+    const { rerender } = render(<CartaoValvula telemetria={telemetria()} transferencias={aberta} ate={60_000} />)
+    expect(screen.getByText(/Aberta há/).textContent).toBe('Aberta há 1:00 de 2:00')
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('60')
+    expect(screen.getByText('Nesta transferência: 3,1 L')).toBeTruthy()
+
+    rerender(<CartaoValvula telemetria={telemetria()} transferencias={aberta} ate={94_000} />)
+    expect(screen.getByText('Faltam 0:26 para o limite de segurança')).toBeTruthy()
+  })
+
+  it('resumem a última transferência com a válvula fechada', () => {
+    render(
+      <CartaoValvula
+        telemetria={telemetria({ valvulaAberta: false, estadoSistema: EstadoSistema.AGUARDANDO })}
+        transferencias={{ atual: null, ultima: { inicio: 0, primeiraAberta: 2000, fim: 58_000, volume: 4.2 } }}
+      />,
+    )
+    expect(screen.getByText(/Última transferência: 4,2 L em 0:58/)).toBeTruthy()
+  })
+
+  it('mostram os limiares que o firmware usa: abre em alvo - histerese e fecha em alvo - 2 × histerese', () => {
+    render(<CartaoTemperatura telemetria={telemetria()} atualizado />)
+    expect(screen.getByText(/Abre em ≥ 33,0 °C · fecha\s+em ≤ 31,0 °C/)).toBeTruthy()
   })
 
   it('mostram "--" e avisam quando a leitura de temperatura é inválida', () => {
@@ -93,6 +142,7 @@ describe('configuração da temperatura-alvo', () => {
     expect(screen.getByRole('alert').textContent).toContain('entre 20 e 70')
 
     fireEvent.change(campo, { target: { value: '38,5' } })
+    expect(screen.getByText('Com 38,5 °C: abre em 36,5 °C e fecha em 34,5 °C.')).toBeTruthy()
     fireEvent.click(botao('Aplicar'))
     expect(aoEnviar).toHaveBeenCalledWith(38.5)
   })

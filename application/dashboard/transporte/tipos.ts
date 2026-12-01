@@ -13,14 +13,14 @@ export interface EventosTransporte {
   aoReceberTelemetria(telemetria: Telemetria, instante?: number): void
   /** leituras antigas em ordem cronológica, só para os gráficos (não geram ocorrências) */
   aoReceberHistorico(leituras: LeituraHistorica[]): void
-  /** conexão do dashboard com a API (ou com o simulador) */
+  /** conexão do dashboard com a API */
   aoMudarConexao(status: StatusConexao, detalhe?: string): void
   /** presença do ESP32: online enquanto envia leituras */
   aoMudarDispositivoOnline(online: boolean): void
   aoReceberPacoteInvalido(conteudo: string): void
 }
 
-/** Fonte de dados do dashboard: simulação no navegador ou ESP32 real pela API REST. */
+/** Fonte de dados do dashboard: o ESP32 real, pela API REST. */
 export interface Transporte {
   /** quanto esperar a telemetria refletir um comando antes de avisar que ele não foi aplicado */
   readonly tempoConfirmacaoMs: number

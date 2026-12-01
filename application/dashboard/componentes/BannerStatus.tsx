@@ -1,4 +1,5 @@
 import { descreverAlerta, type Telemetria } from '../contrato'
+import { Icone } from './Icones'
 
 interface Props {
   telemetria: Telemetria | null
@@ -18,21 +19,29 @@ export function BannerStatus({ telemetria, dispositivoOnline, dadosAtualizados, 
 
   return (
     <div className="banners">
-      {falhaApi && (
-        <div className="banner banner--aviso" role="status">
-          <strong>Sem conexão com a API.</strong> {falhaApi}
-        </div>
-      )}
       {alerta && (
         <div className={`banner banner--${alerta.nivel}`} role="alert">
-          <strong>{alerta.titulo}.</strong> {alerta.mensagem}
+          <Icone nome="alerta" tamanho={24} />
+          <p>
+            <strong>{alerta.titulo}.</strong> {alerta.mensagem}
+          </p>
+        </div>
+      )}
+      {falhaApi && (
+        <div className="banner banner--aviso" role="status">
+          <Icone nome="alerta" tamanho={24} />
+          <p>
+            <strong>Sem conexão com a API.</strong> {falhaApi}
+          </p>
         </div>
       )}
       {semConexao && (
         <div className="banner banner--aviso" role="status">
-          <strong>{dispositivoOnline ? 'Dados desatualizados.' : 'ESP32 offline.'}</strong> O controle local continua
-          funcionando no ESP32: a válvula segue a temperatura e as proteções. Os dados voltam quando a conexão for
-          restabelecida.
+          <Icone nome="relogio" tamanho={24} />
+          <p>
+            <strong>{dispositivoOnline ? 'Dados desatualizados.' : 'ESP32 offline.'}</strong> Se o ESP32 estiver
+            ligado, o controle e as proteções continuam nele. Os valores abaixo são os últimos recebidos.
+          </p>
         </div>
       )}
     </div>

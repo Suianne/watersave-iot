@@ -4,14 +4,10 @@ Dashboard web do WaterSave IoT. Mostra em tempo real a temperatura do reservató
 a vazão, o volume transferido, o estado da válvula e o estado do sistema. Tem gráficos históricos,
 registro de alertas e comandos com intertravamentos de segurança.
 
-Funciona de dois jeitos (escolha em **Fonte de dados**):
-
-- **Simulação**: o navegador simula o ESP32 e os reservatórios. Tem botões para adicionar água quente ou
-  fria, provocar falhas (sensor desconectado, mangueira entupida, vazamento), derrubar o Wi-Fi e reiniciar
-  o ESP32. Serve para desenvolver e apresentar sem o hardware.
-- **ESP32 real pela API**: o dashboard conversa com a API Flask da pasta `api/`, que recebe as leituras do
-  ESP32 e guarda os comandos para ele buscar. Formato dos dados em
-  [`docs/contrato-de-dados.md`](../docs/contrato-de-dados.md).
+O dashboard conversa com a API Flask da pasta `api/`, que recebe as leituras do ESP32 e guarda os comandos
+para ele buscar. Formato dos dados em [`docs/contrato-de-dados.md`](../docs/contrato-de-dados.md). O modo
+simulação no navegador foi retirado em 01/12/2026: a apresentação usa o hardware real. Para testar sem a
+placa, use o ESP32 simulado (`testes/esp32_simulado.py`) junto da API.
 
 ## Como o dashboard usa a API
 
@@ -70,7 +66,7 @@ Atualizado em 23/11/2026, seguindo o planejamento do grupo.
 - [ ] Validar a atualização dos indicadores: validado com a API e o ESP32 simulado, falta o ESP32 real
 - [ ] Testar a configuração remota da temperatura-alvo: validado com a API e o ESP32 simulado, falta o ESP32 real
 - [ ] Testar a exibição dos estados da válvula: precisa da válvula física
-- [ ] Validar os alertas de falhas: validado em simulação, falta o ESP32
+- [ ] Validar os alertas de falhas: validado com a API e o ESP32 simulado, falta o ESP32 real
 - [ ] Testar a atualização dos gráficos históricos: validado com a API e o ESP32 simulado, falta o ESP32 real
 - [ ] Validar os comandos do usuário e seus intertravamentos de segurança: validado com a API e o ESP32
   simulado, falta a válvula física
@@ -85,16 +81,6 @@ Atualizado em 23/11/2026, seguindo o planejamento do grupo.
 ## Como rodar
 
 Precisa do Node.js 22 ou mais novo. Para a API, do Python 3 com as dependências de `api/requirements.txt`.
-
-### Só o dashboard, no modo simulação
-
-```bash
-cd application
-npm install
-npm run dev
-```
-
-Abra o endereço `Local` que aparece no terminal (normalmente `http://localhost:5173`).
 
 ### Dashboard com a API
 
@@ -112,8 +98,8 @@ cd application && npm install && npm run dev
 python application/testes/esp32_simulado.py
 ```
 
-No dashboard, clique em **Fonte de dados** → **ESP32 real pela API** → **Salvar e conectar**. O endereço
-padrão já aponta para a porta 5000 do computador que serve o dashboard. No ESP32 real, o endereço da API
+Abra o endereço `Local` que o `npm run dev` mostra (normalmente `http://localhost:5173`). O dashboard se
+conecta sozinho: o endereço padrão da API (botão **Conexão**) já aponta para a porta 5000 do computador que serve o dashboard. No ESP32 real, o endereço da API
 fica em `API_BASE_URL`, no arquivo `firmware/WaterSave/src/network/NetworkConfig.h`
 (ex.: `http://192.168.0.10:5000`).
 
@@ -132,13 +118,11 @@ mostra (ex.: `http://192.168.0.10:5173`). O dashboard precisa ser aberto por `ht
 
 | O que aparece | O que conferir |
 |---|---|
-| **API offline** e o aviso "Sem conexão com a API" | se `python app.py` está rodando e se o endereço em **Fonte de dados** está certo |
+| **API offline** e o aviso "Sem conexão com a API" | se `python app.py` está rodando e se o endereço em **Conexão** está certo |
 | Funciona no computador, mas não no celular | se o celular está no mesmo Wi-Fi e se o Firewall do Windows liberou o Python e o Node na rede privada (o Windows pergunta na primeira vez) |
 | **API online**, mas **ESP32 offline** | o Monitor Serial do ESP32 (`[REDE] Falha ao enviar telemetria`) e o `API_BASE_URL` do `NetworkConfig.h` |
-| Botões de notificação não aparecem | as notificações do navegador só funcionam em `localhost` ou HTTPS; pelo IP da rede o navegador não oferece |
 
-O histórico dos gráficos e as ocorrências ficam guardados no navegador (cerca de 3 h de dados), separados
-entre simulação e API.
+O histórico dos gráficos e as ocorrências ficam guardados no navegador (cerca de 3 h de dados).
 
 ## Estrutura
 
@@ -150,8 +134,9 @@ application/
 │   ├── historico.ts           dados dos gráficos históricos
 │   ├── eventos.ts             registro de alertas e ocorrências
 │   ├── useSistema.ts          conexão, histórico e confirmação dos comandos
-│   ├── transporte/            simulação (simulado.ts) e API REST (http.ts)
-│   └── componentes/           indicadores, gráficos, comandos, alertas e diálogos
+│   ├── indicadores.ts         transferência atual/última, tendência e válvula aberta sem vazão (deduzidos do histórico)
+│   ├── transporte/            comunicação com a API REST (http.ts)
+│   └── componentes/           esquema do circuito (Planta.tsx), indicadores, gráficos, comandos, alertas e diálogos
 └── testes/                    testes da camada de aplicação (Obs.4)
     ├── automatizados/         testes que rodam com `npm test`
     ├── integracao/            roteiros dos testes que precisam do hardware

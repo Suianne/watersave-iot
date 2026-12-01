@@ -13,10 +13,12 @@ import { CartaoVazao } from './componentes/indicadores/CartaoVazao'
 import { LimiteDeErro } from './componentes/LimiteDeErro'
 import { PainelAlertas } from './componentes/PainelAlertas'
 import { PainelComandos } from './componentes/PainelComandos'
-import { PainelSimulacao } from './componentes/PainelSimulacao'
+import { Logo } from './componentes/Icones'
+import { Planta } from './componentes/Planta'
 import { carregarConfiguracao, salvarConfiguracao, type Configuracao } from './configuracao'
 import type { Comando } from './contrato'
 import { filtrarJanela, reduzir } from './historico'
+import { analisarTransferencias, semVazaoComValvulaAberta, tendenciaTemperatura } from './indicadores'
 import {
   avaliarComando,
   pedidoDeConfirmacao,
@@ -24,12 +26,6 @@ import {
   type ContextoComando,
   type PedidoConfirmacao,
 } from './intertravamentos'
-import {
-  ativarNotificacoes,
-  desativarNotificacoes,
-  notificacoesAtivas,
-  notificacoesSuportadas,
-} from './notificacoes'
 import { useSistema } from './useSistema'
 
 export default function App() {
@@ -40,8 +36,7 @@ export default function App() {
     setConfiguracao(nova)
   }, [])
 
-  // trocar de fonte remonta o painel: histórico e ocorrências da simulação e do ESP32 real ficam separados
-  return <Painel key={configuracao.fonte} configuracao={configuracao} aoMudarConfiguracao={mudarConfiguracao} />
+  return <Painel configuracao={configuracao} aoMudarConfiguracao={mudarConfiguracao} />
 }
 
 interface PropsPainel {
@@ -54,7 +49,6 @@ function Painel({ configuracao, aoMudarConfiguracao }: PropsPainel) {
   const [janela, setJanela] = useState<number | null>(15 * 60_000)
   const [mostrarConfiguracoes, setMostrarConfiguracoes] = useState(false)
   const [confirmacao, setConfirmacao] = useState<(PedidoConfirmacao & { comando: Comando }) | null>(null)
-  const [notificando, setNotificando] = useState(notificacoesAtivas)
 
   const contexto: ContextoComando = {
     telemetria: sistema.telemetria,
@@ -66,6 +60,10 @@ function Painel({ configuracao, aoMudarConfiguracao }: PropsPainel) {
     () => reduzir(filtrarJanela(sistema.historico, janela, sistema.agora)),
     [sistema.historico, janela, sistema.agora],
   )
+  // indicadores deduzidos sempre do histórico completo (o reduzido pode pular a leitura em que a válvula mudou)
+  const transferencias = useMemo(() => analisarTransferencias(sistema.historico), [sistema.historico])
+  const tendencia = useMemo(() => tendenciaTemperatura(sistema.historico), [sistema.historico])
+  const semVazao = useMemo(() => semVazaoComValvulaAberta(sistema.historico), [sistema.historico])
 
   function solicitarComando(comando: Comando) {
     const pedido = pedidoDeConfirmacao(comando, sistema.telemetria)
@@ -79,15 +77,6 @@ function Painel({ configuracao, aoMudarConfiguracao }: PropsPainel) {
     setConfirmacao(null)
   }
 
-  async function alternarNotificacoes() {
-    if (notificando) {
-      desativarNotificacoes()
-      setNotificando(false)
-    } else {
-      setNotificando(await ativarNotificacoes())
-    }
-  }
-
   const pendente = sistema.pendente
   const fecharConfirmacao = useCallback(() => setConfirmacao(null), [])
   const fecharConfiguracoes = useCallback(() => setMostrarConfiguracoes(false), [])
@@ -95,12 +84,10 @@ function Painel({ configuracao, aoMudarConfiguracao }: PropsPainel) {
   return (
     <div className="app">
       <Cabecalho
-        fonte={configuracao.fonte}
         conexao={sistema.conexao}
         dispositivoOnline={sistema.dispositivoOnline}
         ultimaAtualizacao={sistema.ultimaAtualizacao}
         agora={sistema.agora}
-        notificacoes={{ suportadas: notificacoesSuportadas(), ativas: notificando, alternar: alternarNotificacoes }}
         aoAbrirConfiguracoes={() => setMostrarConfiguracoes(true)}
       />
 
@@ -117,21 +104,52 @@ function Painel({ configuracao, aoMudarConfiguracao }: PropsPainel) {
           }
         />
 
-        <section className="indicadores" aria-label="Indicadores em tempo real">
-          <CartaoTemperatura telemetria={sistema.telemetria} atualizado={sistema.dadosAtualizados} />
-          <CartaoAlvo
-            telemetria={sistema.telemetria}
-            disponibilidade={podeAlterarTemperaturaAlvo(contexto)}
-            valorPendente={pendente?.tipo === 'alvo' ? pendente.valor : null}
-            aoEnviar={sistema.enviarTemperaturaAlvo}
-          />
-          <CartaoVazao telemetria={sistema.telemetria} atualizado={sistema.dadosAtualizados} />
-          <CartaoValvula telemetria={sistema.telemetria} />
-          <CartaoSistema
-            telemetria={sistema.telemetria}
-            atualizado={sistema.dadosAtualizados}
-            dispositivoOnline={sistema.dispositivoOnline}
-          />
+        <section className="painel" aria-label="Indicadores em tempo real e comandos">
+          <div className="painel__planta">
+            <Planta
+              telemetria={sistema.telemetria}
+              atualizado={sistema.dadosAtualizados}
+              reservatorio1={
+                <CartaoTemperatura
+                  telemetria={sistema.telemetria}
+                  atualizado={sistema.dadosAtualizados}
+                  tendencia={tendencia}
+                />
+              }
+              transferencia={
+                <CartaoValvula
+                  telemetria={sistema.telemetria}
+                  atualizado={sistema.dadosAtualizados}
+                  transferencias={transferencias}
+                  ate={sistema.dadosAtualizados ? sistema.agora : (sistema.ultimaAtualizacao ?? sistema.agora)}
+                  semVazao={semVazao}
+                />
+              }
+              reservatorio2={<CartaoVazao telemetria={sistema.telemetria} atualizado={sistema.dadosAtualizados} />}
+            />
+          </div>
+          <div className="painel__estado">
+            <CartaoSistema
+              telemetria={sistema.telemetria}
+              atualizado={sistema.dadosAtualizados}
+              dispositivoOnline={sistema.dispositivoOnline}
+            />
+          </div>
+          <div className="painel__alvo">
+            <CartaoAlvo
+              telemetria={sistema.telemetria}
+              disponibilidade={podeAlterarTemperaturaAlvo(contexto)}
+              valorPendente={pendente?.tipo === 'alvo' ? pendente.valor : null}
+              aoEnviar={sistema.enviarTemperaturaAlvo}
+            />
+          </div>
+          <div className="painel__comandos">
+            <PainelComandos
+              contexto={contexto}
+              pendente={pendente?.tipo === 'comando' ? pendente.comando : null}
+              aoSolicitar={solicitarComando}
+            />
+          </div>
         </section>
 
         <section className="secao" aria-labelledby="titulo-historico">
@@ -155,18 +173,11 @@ function Painel({ configuracao, aoMudarConfiguracao }: PropsPainel) {
           </div>
         </section>
 
-        <section className="operacao" aria-label="Operação">
-          <PainelComandos
-            contexto={contexto}
-            pendente={pendente?.tipo === 'comando' ? pendente.comando : null}
-            aoSolicitar={solicitarComando}
-          />
-          {sistema.simulador && <PainelSimulacao simulador={sistema.simulador} />}
-          <PainelAlertas eventos={sistema.eventos} agora={sistema.agora} />
-        </section>
+        <PainelAlertas eventos={sistema.eventos} agora={sistema.agora} />
       </main>
 
       <footer className="rodape">
+        <Logo className="rodape__logo" />
         WaterSave IoT · camada de aplicação · contrato de dados em <code>docs/contrato-de-dados.md</code>
       </footer>
 

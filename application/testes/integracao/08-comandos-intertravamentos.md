@@ -32,6 +32,6 @@
 
 ## Registro
 
-| Data | Responsável | Fonte (simulação / ESP32) | Resultado | Evidência |
+| Data | Responsável | Fonte (ESP32 / ESP32 simulado) | Resultado | Evidência |
 |---|---|---|---|---|
 | | | | | |

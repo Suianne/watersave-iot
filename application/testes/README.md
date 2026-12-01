@@ -15,19 +15,19 @@ npm test
 | 3 | Validar a atualização dos indicadores | `interface.test.tsx` | [03](integracao/03-atualizacao-indicadores.md) | Parcial |
 | 4 | Testar a configuração remota da temperatura-alvo | `intertravamentos.test.ts`, `interface.test.tsx` | [04](integracao/04-temperatura-alvo-remota.md) | Parcial |
 | 5 | Testar a exibição dos estados da válvula | `interface.test.tsx` | [05](integracao/05-estados-valvula.md) | Parcial |
-| 6 | Validar os alertas de falhas | `historico-eventos.test.ts`, `simulador.test.ts` | [06](integracao/06-alertas-falhas.md) | Parcial |
+| 6 | Validar os alertas de falhas | `historico-eventos.test.ts` | [06](integracao/06-alertas-falhas.md) | Parcial |
 | 7 | Testar a atualização dos gráficos históricos | `historico-eventos.test.ts` | [07](integracao/07-graficos-historicos.md) | Parcial |
 | 8 | Validar os comandos do usuário e seus intertravamentos | `intertravamentos.test.ts`, `interface.test.tsx` | [08](integracao/08-comandos-intertravamentos.md) | Parcial |
 | 9 | Testar a interface em diferentes dispositivos | — | [09](integracao/09-diferentes-dispositivos.md) | Pendente |
 
-**Parcial** = a lógica já está coberta por testes automatizados e validada no modo simulação ou com a API e
+**Parcial** = a lógica já está coberta por testes automatizados e validada com a API e
 o ESP32 simulado; falta repetir o roteiro com o ESP32 real.
 
 ## Arquivos automatizados
 
 - `contrato.test.ts`: validação dos pacotes recebidos do ESP32 e regra de histerese.
 - `intertravamentos.test.ts`: quais comandos são liberados em cada estado, confirmações e validação da temperatura-alvo.
-- `simulador.test.ts`: comportamento esperado do firmware (histerese, proteções, reinício). Serve de referência para a camada de serviço.
+- `indicadores.test.ts`: transferência atual e última, tendência da temperatura e redução de pontos dos gráficos.
 - `historico-eventos.test.ts`: lacunas nos gráficos quando o Wi-Fi cai e registro de ocorrências.
 - `interface.test.tsx`: indicadores, estados da válvula, campo da temperatura-alvo e painel de comandos.
 - `transporte-http.test.ts`: comunicação com a API REST (leituras, histórico, presença do ESP32, situação dos comandos e falhas de conexão), contra uma API falsa.

@@ -1,6 +1,8 @@
 // Contrato de dados entre o firmware do ESP32 e o dashboard.
 // A versão para o grupo está em docs/contrato-de-dados.md: se mudar algo aqui, atualize lá também.
 
+import { formatarTemperatura } from './formatar'
+
 export const EstadoSistema = {
   INICIANDO: 0,
   AGUARDANDO: 1,
@@ -44,6 +46,10 @@ export const COMANDO_ATUALIZAR_ALVO = 7
 export const INTERVALO_PUBLICACAO_S = 2
 /** sem telemetria por mais que isso, os dados são considerados desatualizados */
 export const LIMITE_DADOS_ATUALIZADOS_S = 10
+/** aberta por mais que isso, o firmware fecha a válvula e entra em falha (ServiceConfig::MAX_OPEN_TIME_MS) */
+export const TEMPO_MAXIMO_ABERTA_S = 120
+/** L/min; abaixo disso o firmware considera que não há fluxo (ServiceConfig::MIN_FLOW_WHEN_OPEN_LPM) */
+export const VAZAO_MINIMA_LPM = 0.2
 /** o YF-S201 suporta no máximo 80 °C: a faixa deixa margem */
 export const FAIXA_TEMPERATURA_ALVO = { min: 20, max: 70 }
 export const FAIXA_LEITURA_VALIDA = { min: -10, max: 100 }
@@ -57,17 +63,24 @@ export const NOME_ESTADO: Record<EstadoSistema, string> = {
   [EstadoSistema.FALHA]: 'Falha',
 }
 
-export const DESCRICAO_ESTADO: Record<EstadoSistema, string> = {
-  [EstadoSistema.INICIANDO]:
-    'O ESP32 acabou de ligar. A válvula fica fechada até a primeira leitura válida de temperatura.',
-  [EstadoSistema.AGUARDANDO]:
-    'Válvula fechada. Ela abre quando a temperatura atinge alvo menos histerese (2 °C abaixo do alvo padrão).',
-  [EstadoSistema.TRANSFERINDO]:
-    'Válvula aberta. Ela fecha ao atingir alvo menos duas vezes a histerese (4 °C abaixo do alvo padrão).',
-  [EstadoSistema.MANUAL]:
-    'Controle automático desligado. A válvula só abre ou fecha por comando do usuário.',
-  [EstadoSistema.FALHA]:
-    'Uma proteção atuou e fechou a válvula. Resolva a causa e resete a falha, ou use o modo manual.',
+/** O que o estado significa agora, com os limiares da telemetria. */
+export function descreverEstado(telemetria: Telemetria): string {
+  const { temperaturaAlvo: alvo, histerese } = telemetria
+  const limite = `${TEMPO_MAXIMO_ABERTA_S / 60} min`
+  switch (telemetria.estadoSistema) {
+    case EstadoSistema.INICIANDO:
+      return 'O ESP32 acabou de ligar. Válvula fechada até a primeira leitura válida.'
+    case EstadoSistema.AGUARDANDO:
+      return `Válvula fechada e bomba desligada. Abre quando a temperatura chegar a ${formatarTemperatura(limiarAbertura(alvo, histerese))}.`
+    case EstadoSistema.TRANSFERINDO:
+      return `Válvula aberta e bomba ligada. Fecha quando a temperatura cair a ${formatarTemperatura(limiarFechamento(alvo, histerese))}. Se ficar aberta mais de ${limite}, o ESP32 fecha e entra em falha.`
+    case EstadoSistema.MANUAL:
+      return `Automático desligado: a válvula só muda por comando e a bomba acompanha. O limite de ${limite} aberta continua valendo.`
+    case EstadoSistema.FALHA:
+      return telemetria.alerta
+        ? `Proteção atuou (${descreverAlerta(telemetria.alerta).titulo.toLowerCase()}): válvula fechada e bomba desligada. Resolva a causa e resete a falha.`
+        : 'Proteção atuou: válvula fechada e bomba desligada. Resolva a causa e resete a falha.'
+  }
 }
 
 export const NOME_COMANDO: Record<Comando, string> = {
@@ -102,7 +115,7 @@ export const ALERTAS: Record<string, DescricaoAlerta> = {
     nivel: 'falha',
     titulo: 'Válvula aberta sem fluxo',
     mensagem:
-      'O YF-S201 não mede vazão com a válvula aberta: reservatório vazio, mangueira obstruída ou válvula que não abriu.',
+      'O YF-S201 não mede vazão com a válvula aberta: reservatório vazio, mangueira obstruída, bomba que não ligou ou válvula que não abriu.',
   },
   FLUXO_VALVULA_FECHADA: {
     nivel: 'falha',
@@ -112,12 +125,12 @@ export const ALERTAS: Record<string, DescricaoAlerta> = {
   TEMPO_MAXIMO_EXCEDIDO: {
     nivel: 'falha',
     titulo: 'Tempo máximo de abertura excedido',
-    mensagem: 'A válvula ficou aberta além do limite e foi fechada por segurança.',
+    mensagem: `A válvula ficou aberta mais de ${TEMPO_MAXIMO_ABERTA_S / 60} min (${TEMPO_MAXIMO_ABERTA_S} s) seguidos. Por segurança, ela foi fechada e a bomba desligada.`,
   },
   PARADA_EMERGENCIA: {
     nivel: 'falha',
     titulo: 'Parada de emergência',
-    mensagem: 'A parada de emergência foi acionada pelo dashboard. A válvula está fechada.',
+    mensagem: 'A parada de emergência foi acionada pelo dashboard. A válvula está fechada e a bomba desligada.',
   },
 }
 
@@ -143,12 +156,22 @@ export function leituraTemperaturaValida(valor: unknown): valor is number {
   )
 }
 
+/** °C em que a válvula abre: alvo - histerese (33 °C com alvo 35 °C). */
+export function limiarAbertura(alvo: number, histerese: number): number {
+  return alvo - histerese
+}
+
+/** °C em que a válvula fecha: alvo - 2*histerese (31 °C com alvo 35 °C). */
+export function limiarFechamento(alvo: number, histerese: number): number {
+  return alvo - 2 * histerese
+}
+
 export type ZonaTemperatura = 'acima' | 'faixa' | 'abaixo'
 
-/** Regra: abre em T >= alvo - histerese; fecha em T <= alvo - 2*histerese; mantém no meio. */
+/** Regra: abre em T >= limiarAbertura; fecha em T <= limiarFechamento; mantém no meio. */
 export function zonaTemperatura(temperatura: number, alvo: number, histerese: number): ZonaTemperatura {
-  if (temperatura >= alvo - histerese) return 'acima'
-  if (temperatura > alvo - 2 * histerese) return 'faixa'
+  if (temperatura >= limiarAbertura(alvo, histerese)) return 'acima'
+  if (temperatura > limiarFechamento(alvo, histerese)) return 'faixa'
   return 'abaixo'
 }
 

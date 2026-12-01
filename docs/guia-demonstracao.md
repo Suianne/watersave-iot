@@ -24,7 +24,7 @@ Demonstrar leitura de temperatura/vazão, decisão local do ESP32, acionamento s
    npm install
    npm run dev
    ```
-   Para mostrar no celular, abra o endereço Network exibido pelo Vite, com o celular na mesma rede. Em Fonte de dados, escolha ESP32 real pela API.
+   Para mostrar no celular, abra o endereço Network exibido pelo Vite, com o celular na mesma rede. Se a API estiver em outro computador, ajuste o endereço em **Conexão**.
 
 ## Roteiro
 
@@ -41,7 +41,7 @@ Demonstrar leitura de temperatura/vazão, decisão local do ESP32, acionamento s
      -d '{"comando":7,"temperaturaAlvo":38}'
    ```
 8. Mostrar no Serial comando recebido e avaliado.
-9. No dashboard, demonstrar indicadores, gráficos, alertas, ajuste de temperatura-alvo e modo manual de abrir/fechar válvula. A bomba acompanha a válvula, sem botão ou indicador separado.
+9. No dashboard, demonstrar indicadores, gráficos, alertas, ajuste de temperatura-alvo e modo manual de abrir/fechar válvula. No esquema do circuito, a bomba acompanha a válvula, sem botão próprio. O cartão da válvula mostra há quanto tempo ela está aberta em relação ao limite de 2 min.
 
 ## Endpoints
 
@@ -55,7 +55,7 @@ Demonstrar leitura de temperatura/vazão, decisão local do ESP32, acionamento s
 - Comandos expiram em 10 s: se o ESP32 cair, comando antigo não é executado quando voltar.
 - Comunicação HTTP/REST e SQLite; sem broker MQTT.
 - Percepção, controle, atuação, comunicação, dados e dashboard.
-- A bomba não é apresentada no dashboard nem possui comando individual: acompanha o estado lógico da válvula.
+- A bomba aparece no esquema do dashboard, mas não tem comando individual nem indicador próprio: acompanha o estado lógico da válvula.
 - `valvulaAberta` representa estado lógico comandado, não confirmação física.
 
 ## Plano B sem o ESP32
