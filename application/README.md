@@ -41,7 +41,7 @@ Todo o código da comunicação está em `dashboard/transporte/http.ts`.
 
 ## Status da camada de aplicação
 
-Atualizado em 23/11/2026, seguindo o planejamento do grupo.
+Atualizado em 01/12/2026, seguindo o planejamento do grupo.
 
 **Desenvolvimento da interface: concluído**
 
@@ -58,6 +58,21 @@ Atualizado em 23/11/2026, seguindo o planejamento do grupo.
 - [x] Desenvolver a configuração da temperatura-alvo
 - [x] Definir os comandos de controle disponíveis ao usuário
 
+**Visual e indicadores (01/12/2026)**
+
+- Visual novo, com identidade própria: azul-petróleo para a água, laranja só para temperatura e as cores
+  de estado (verde, amarelo, vermelho) reservadas para estados e alarmes. Fonte IBM Plex Sans empacotada
+  no projeto (funciona sem internet), modo claro e escuro, layout para computador, projetor e celular.
+- Esquema do circuito no topo (`dashboard/componentes/Planta.tsx`): reservatório 1 com termômetro e as
+  marcas de abre/fecha → válvula + bomba → YF-S201 → reservatório 2. A água só corre no desenho quando o
+  sensor mede vazão. O nível dos reservatórios é ilustrativo (não há sensor de nível).
+- Indicadores revisados e três novos (`dashboard/indicadores.ts`): tempo da válvula aberta em relação ao
+  limite de 120 s do firmware, com os litros da transferência; "faltam X °C para abrir"; tendência da
+  temperatura em °C/min. Os textos de estado e do alvo usam os limiares reais (abre em 33 °C e fecha em
+  31 °C com o alvo de 35 °C).
+- Retirados: o modo simulação no navegador (a apresentação usa o hardware real) e as notificações do
+  navegador. O botão "Fonte de dados" virou **Conexão**.
+
 **Integração e testes: em andamento**
 
 - [x] Integrar o dashboard à plataforma IoT: adaptado à API REST em 23/11 e testado com a API e o ESP32
@@ -70,13 +85,16 @@ Atualizado em 23/11/2026, seguindo o planejamento do grupo.
 - [ ] Testar a atualização dos gráficos históricos: validado com a API e o ESP32 simulado, falta o ESP32 real
 - [ ] Validar os comandos do usuário e seus intertravamentos de segurança: validado com a API e o ESP32
   simulado, falta a válvula física
-- [ ] Testar a interface em diferentes dispositivos: já pode ser feito com a API e o ESP32 simulado
+- [ ] Testar a interface em diferentes dispositivos: conferido no navegador a 390 px, 1280×720 e 1440 px
+  com a API e o ESP32 simulado; falta repetir no celular e no projetor da sala
 
 **Próximos passos**
 
 1. Com o ESP32 enviando para a API, executar os roteiros 01 a 08 de `testes/integracao/`.
-2. Testar o dashboard no celular e no notebook seguindo `testes/integracao/09-diferentes-dispositivos.md`.
-3. Apresentar ao grupo as mudanças feitas na API (fim deste arquivo).
+2. Testar o dashboard no celular e no projetor seguindo `testes/integracao/09-diferentes-dispositivos.md`.
+3. Antes da apresentação: rodar `npm install` (entrou a fonte nova) e apagar o histórico em **Conexão**.
+4. Ensaiar a demonstração de olho no limite de 2 min: com a regra nova a água precisa esfriar até 31 °C
+   para a válvula fechar; se ficar aberta mais de 120 s, o ESP32 entra em falha (`TEMPO_MAXIMO_EXCEDIDO`).
 
 ## Como rodar
 
